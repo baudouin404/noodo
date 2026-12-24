@@ -13,6 +13,7 @@
 *.jar
 *.war
 *.ear
+**/target/noodo-*.jar
 
 # Angular / Node.js
 **/node_modules/
