@@ -1,0 +1,94 @@
+# =====================================================
+# NOODO - FICHIERS GENERES AUTOMATIQUEMENT
+# =====================================================
+
+# Java / Maven / Spring Boot
+**/target/
+**/build/
+**/out/
+**/.gradle/
+**/generated-sources/
+**/generated-test-sources/
+*.class
+*.jar
+*.war
+*.ear
+
+# Angular / Node.js
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+**/.sass-cache/
+**/.cache/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Tests et rapports
+**/test-results/
+**/playwright-report/
+**/playwright/.cache/
+**/surefire-reports/
+**/failsafe-reports/
+**/junit-reports/
+
+# Fichiers temporaires et caches
+**/.tmp/
+**/tmp/
+**/temp/
+**/*.tmp
+**/*.temp
+**/*.cache
+**/*.log
+
+# IDE
+**/.idea/
+**/.settings/
+**/.vscode/
+**/*.iml
+**/.project
+**/.classpath
+
+# Docker : données locales générées
+**/pgdata/
+**/postgres-data/
+**/minio-data/
+**/docker-data/
+**/volumes/
+
+# Bases de données locales et sauvegardes
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.dump
+**/*.backup
+
+# Système d'exploitation
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =====================================================
+# SECRETS
+# =====================================================
+
+.env
+.env.*
+!.env.example
+
+# =====================================================
+# FICHIERS A CONSERVER
+# =====================================================
+
+# Sources Java et Angular
+# Configurations Maven et NPM
+# Migrations SQL
+# Dockerfiles et docker-compose
+# Documentation PDF et maquettes
+# Scripts ops
+# Workflow GitHub Actions
+# Logos et ressources graphiques originales
+
+/pass.txt
+/mfa-setup.txt

@@ -1,0 +1,16 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { UtilisateurDto } from '../../shared/models/dto';
+import { AuthStore } from './auth.store';
+
+export function roleGuard(...roles: UtilisateurDto['role'][]): CanActivateFn {
+  return () => {
+    const auth = inject(AuthStore);
+    const router = inject(Router);
+    const user = auth.utilisateur();
+    if (!user) {
+      return router.createUrlTree(['/acces/connexion']);
+    }
+    return roles.includes(user.role) ? true : router.createUrlTree(['/accueil/accueil']);
+  };
+}

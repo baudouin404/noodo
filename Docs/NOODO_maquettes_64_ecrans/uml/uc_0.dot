@@ -1,0 +1,35 @@
+digraph G{rankdir=LR;fontname="Inter";node[fontname="Inter",fontsize=12];labelloc=t;label="Vue d’ensemble des cas d’utilisation";fontsize=16;nodesep=.4;ranksep=1.6;
+"Propriétaire"[shape=box,style="rounded,filled",fillcolor="#2F55A4",fontcolor=white,label="«acteur»\nPropriétaire"];
+"Employée"[shape=box,style="rounded,filled",fillcolor="#2F55A4",fontcolor=white,label="«acteur»\nEmployée"];
+"Administrateur"[shape=box,style="rounded,filled",fillcolor="#0C2E54",fontcolor=white,label="«acteur»\nAdministrateur"];
+"Support"[shape=box,style="rounded,filled",fillcolor="#0C2E54",fontcolor=white,label="«acteur»\nSupport"];
+"Planificateur"[shape=box,style="rounded,filled",fillcolor="#E86012",fontcolor=white,label="«acteur»\nPlanificateur"];
+subgraph cluster_sys{label="Système NOODO";style="rounded";color="#0C2E54";
+"Accès"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Accès\n(6 cas)"];
+"Opérations"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Opérations\n(7 cas)"];
+"Tiers et factures"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Tiers et factures\n(5 cas)"];
+"Budgets"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Budgets\n(6 cas)"];
+"Épargne"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Épargne\n(3 cas)"];
+"Synchronisation"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Synchronisation\n(2 cas)"];
+"Compte"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Compte\n(6 cas)"];
+"Administration"[shape=ellipse,style=filled,fillcolor="#E8EEF9",color="#2F55A4",label="Administration\n(8 cas)"];
+}
+"Employée"->"Accès"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Accès"[arrowhead=none,color="#5A6B84"];
+"Support"->"Accès"[arrowhead=none,color="#5A6B84"];
+"Employée"->"Opérations"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Opérations"[arrowhead=none,color="#5A6B84"];
+"Employée"->"Tiers et factures"[arrowhead=none,color="#5A6B84"];
+"Planificateur"->"Tiers et factures"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Tiers et factures"[arrowhead=none,color="#5A6B84"];
+"Planificateur"->"Budgets"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Budgets"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Épargne"[arrowhead=none,color="#5A6B84"];
+"Employée"->"Synchronisation"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Synchronisation"[arrowhead=none,color="#5A6B84"];
+"Employée"->"Compte"[arrowhead=none,color="#5A6B84"];
+"Propriétaire"->"Compte"[arrowhead=none,color="#5A6B84"];
+"Administrateur"->"Administration"[arrowhead=none,color="#5A6B84"];
+"Planificateur"->"Administration"[arrowhead=none,color="#5A6B84"];
+"Support"->"Administration"[arrowhead=none,color="#5A6B84"];
+}

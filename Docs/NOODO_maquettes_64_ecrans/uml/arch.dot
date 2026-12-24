@@ -1,0 +1,10 @@
+digraph G{rankdir=LR;node[fontname="Inter",fontsize=11,shape=box,style="rounded,filled",fillcolor="#E8EEF9",color="#2F55A4"];edge[color="#5A6B84",fontname="Inter",fontsize=9];nodesep=.35;ranksep=.8;
+subgraph cluster_c{label="Appareil (PWA Angular)";style=rounded;color="#0C2E54";UI[label="Écrans Angular\n(standalone, signaux)"];ST[label="Stores\n(état applicatif)"];IDB[label="IndexedDB chiffrée\n(AES-GCM)"];SYN[label="SyncEngine\n(file, backoff)"];SW[label="Service Worker\n(cache app shell, push)"];}
+CF[label="CloudFront + S3\n(frontend statique)",fillcolor="#FDECE0",color="#E86012"];
+ALB[label="ALB HTTPS (TLS 1.2+)\nWAF",fillcolor="#FDECE0",color="#E86012"];
+subgraph cluster_s{label="API Spring Boot (monolithe modulaire, ECS Fargate)";style=rounded;color="#0C2E54";
+SEC[label="Sécurité\nJWT, TenantFilter, débit"];CTL[label="Contrôleurs REST /api/v1"];SVC[label="Services métier\n(modules)"];REP[label="Dépôts JPA / JDBC"];JOB[label="Jobs planifiés\n+ Outbox"];}
+PG[label="PostgreSQL 16 (RDS)\nRLS, triggers, vues",shape=cylinder,fillcolor="#E8EEF9"];
+S3[label="S3 (pièces, exports)",shape=folder];SM[label="Secrets Manager"];CW[label="CloudWatch\n(logs, métriques, alarmes)"];PUSH[label="Web Push (VAPID)"];
+UI->ST->IDB;ST->SYN;SYN->IDB;UI->SW;SW->CF[label="app shell"];SW->ALB[label="API"];SYN->ALB;ALB->SEC->CTL->SVC->REP->PG;JOB->PG;SVC->S3;SEC->SM[style=dashed];SVC->CW[style=dashed];JOB->PUSH;
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/assets/**", "/icons/**", "/*.(woff2|svg|png|webp)"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "api-lecture",
+      "urls": [
+        "/api/v1/tableau-de-bord",
+        "/api/v1/operations",
+        "/api/v1/tiers",
+        "/api/v1/categories",
+        "/api/v1/factures"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 100,
+        "maxAge": "1d",
+        "timeout": "3s"
+      }
+    }
+  ]
+}
