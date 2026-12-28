@@ -1,0 +1,13 @@
+# Profil de production : cles JWT persistantes et cookie de rafraichissement Secure.
+noodo:
+  jwt:
+    # Interdit la generation d'une cle ephemere : les cles viennent de Secrets Manager/PEM.
+    ephemeral-dev-key: false
+    # Le cookie HttpOnly de refresh n'est transmis qu'en HTTPS.
+    cookie-secure: true
+
+logging:
+  level:
+    # Niveaux de journalisation INFO par defaut en production (format JSON via logback-spring.xml).
+    root: INFO
+    bf.noodo: INFO

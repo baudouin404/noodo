@@ -1,0 +1,15 @@
+# Configuration des tests d'integration (completee par BasePostgresIT/Testcontainers).
+spring:
+  jpa:
+    hibernate:
+      # Le schema de test doit correspondre aux entites (migrations Flyway appliquees).
+      ddl-auto: validate
+
+noodo:
+  # Origines autorisees pour les tests CORS.
+  cors-origins:
+    - http://localhost:4200
+    - http://127.0.0.1:4200
+  jwt:
+    # Cle ephemere pour signer les jetons pendant les tests.
+    ephemeral-dev-key: true

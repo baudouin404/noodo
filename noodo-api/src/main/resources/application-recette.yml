@@ -1,0 +1,13 @@
+# Profil de recette : comportement proche de la production (cle JWT non ephemere, cookie Secure).
+noodo:
+  jwt:
+    # Les cles JWT ne sont pas regenerees a chaque redemarrage.
+    ephemeral-dev-key: false
+    # Le cookie de refresh exige HTTPS comme en production.
+    cookie-secure: true
+
+logging:
+  level:
+    # Journalisation INFO pour la recette.
+    root: INFO
+    bf.noodo: INFO

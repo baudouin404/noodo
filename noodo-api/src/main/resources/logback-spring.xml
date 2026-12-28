@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Configuration Logback de NOODO.
+  - En prod/recette : sortie JSON (Logstash) avec requestId et compteId pour la correlation.
+  - En dev/test : sortie console lisible avec horodatage, niveau, requestId et logger.
+-->
+<configuration>
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="noodo-api"/>
+
+    <!-- Profil production/recette : logs structures JSON envoyes vers la collecte centralisee. -->
+    <springProfile name="prod,recette">
+        <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <!-- Champs MDC ajoutes par RequestIdFilter et JwtAuthFilter. -->
+                <includeMdcKeyName>requestId</includeMdcKeyName>
+                <includeMdcKeyName>compteId</includeMdcKeyName>
+                <customFields>{"service":"${APP_NAME}"}</customFields>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+    </springProfile>
+
+    <!-- Profils dev/test : logs console lisibles. -->
+    <springProfile name="!prod &amp; !recette">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-no-req}] %logger{36} - %msg%n</pattern>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>

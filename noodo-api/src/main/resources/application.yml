@@ -1,0 +1,127 @@
+# =============================================================================
+# Configuration principale de l'API NOODO (profil par defaut)
+# Les valeurs sensibles (mots de passe, cles JWT, secrets) sont injectees via
+# des variables d'environnement ; les valeurs par defaut sont reservees au dev.
+# =============================================================================
+spring:
+  application:
+    # Nom logique du service (repris dans les logs et les metadonnees Actuator).
+    name: noodo-api
+  servlet:
+    multipart:
+      # Taille maximale d'un fichier depose (ex: piece jointe PDF de facture).
+      max-file-size: 4MB
+      # Taille maximale d'une requete multipart complete.
+      max-request-size: 4MB
+  datasource:
+    # Connexion JDBC PostgreSQL : DB_URL est obligatoire en environnement.
+    url: ${DB_URL}
+    # Utilisateur applicatif soumis aux politiques RLS (noodo_app par defaut).
+    username: ${DB_USER:noodo_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      # Taille maximale du pool de connexions HikariCP.
+      maximum-pool-size: 20
+  jackson:
+    deserialization:
+      # Refuse les nombres decimaux pour un champ entier (evite les troncatures silencieuses de montants).
+      accept-float-as-int: false
+  jpa:
+    # Evite de garder une session JPA ouverte pendant la serialisation HTTP.
+    open-in-view: false
+    hibernate:
+      # Verifie que le schema Flyway correspond aux entites JPA sans le modifier.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          # Toutes les dates/heures sont manipulees en UTC cote base.
+          time_zone: UTC
+  flyway:
+    # Applique automatiquement les migrations SQL versionnees au demarrage.
+    enabled: true
+    locations: classpath:db/migration
+    # Compte dedie aux migrations (proprietaire des tables).
+    user: ${DB_MIGRATION_USER:noodo_migration}
+    password: ${DB_MIGRATION_PASSWORD}
+
+server:
+  # Port HTTP interne de l'API (8080 dans Docker, surchargeable par --server.port).
+  port: 8080
+  # Fait confiance aux en-tetes X-Forwarded-* du reverse proxy pour l'IP et le protocole.
+  forward-headers-strategy: framework
+  # Arret propre en attendant la fin des requetes en cours.
+  shutdown: graceful
+  compression:
+    # Compression gzip des reponses JSON/texte pour reduire la bande passante.
+    enabled: true
+    mime-types: application/json,text/plain
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expose uniquement les endpoints de supervision utiles (pas de /env ni /heapdump).
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        # Active /actuator/health/liveness et /readiness pour Kubernetes/ECS.
+        enabled: true
+
+springdoc:
+  api-docs:
+    # Chemin du document OpenAPI (expose uniquement en profil dev dans SecurityConfig).
+    path: /api/v1/openapi.json
+  swagger-ui:
+    # Desactive par defaut ; active dans application-dev.yml.
+    enabled: false
+
+noodo:
+  # Origines autorisees pour CORS (separees par des virgules).
+  cors-origins: ${CORS_ORIGINS:http://localhost:4200}
+  mfa:
+    # Cle AES-256 en Base64 servant a chiffrer les secrets TOTP des administrateurs.
+    encryption-key: ${NOODO_MFA_ENCRYPTION_KEY:}
+  bootstrap:
+    admin:
+      # Identifiants du premier administrateur crees au demarrage si aucun ADMIN n'existe.
+      telephone: ${NOODO_BOOTSTRAP_ADMIN_TELEPHONE:}
+      password: ${NOODO_BOOTSTRAP_ADMIN_PASSWORD:}
+      totp-secret: ${NOODO_BOOTSTRAP_ADMIN_TOTP_SECRET:}
+  jwt:
+    # Issuer verifie sur chaque jeton ES256.
+    issuer: noodo
+    # Duree de vie du jeton d'acces (15 minutes).
+    access-ttl: PT15M
+    # Duree de vie du refresh token stocke en cookie HttpOnly (30 jours).
+    refresh-ttl: P30D
+    # Plafond de duree pour les sessions ADMIN/SUPPORT (8 heures).
+    admin-max: PT8H
+    # Identifiant du secret AWS Secrets Manager contenant la cle privee JWT.
+    key-secret-id: ${JWT_KEY_SECRET_ID:noodo/jwt-key}
+    # Cles PEM injectees directement (alternatives a Secrets Manager).
+    private-key-pem: ${JWT_PRIVATE_KEY_PEM:}
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  limites:
+    # Montant maximal d'une operation en FCFA (2 000 000).
+    operation-max: 2000000
+    # Nombre maximal d'operations dans un lot de synchronisation.
+    lot-max: 50
+    # Taille maximale d'une piece jointe PDF en octets (3 Mio).
+    piece-max-octets: 3145728
+    # Nombre maximal de pieces jointes par facture.
+    pieces-par-objet: 3
+  paiements:
+    # Interrupteur global des webhooks de paiement (desactive par defaut).
+    actif: ${PAIEMENTS_ACTIFS:false}
+  s3:
+    # Bucket de stockage des fichiers en production (remplace par le stockage local en dev).
+    bucket: ${S3_BUCKET:noodo-dev-fichiers}
+    # Duree de validite des URL prefixees de telechargement.
+    url-ttl: PT5M
+  push:
+    # Cle publique VAPID pour les notifications Web Push.
+    vapid-public: ${VAPID_PUBLIC:}
+    # Identifiant Secrets Manager de la cle privee VAPID.
+    vapid-private-secret-id: ${VAPID_PRIVATE_SECRET_ID:noodo/vapid-private}

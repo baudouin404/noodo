@@ -1,0 +1,24 @@
+# Profil de developpement local : valeurs par defaut pratiques et Swagger actif.
+spring:
+  datasource:
+    # Base PostgreSQL locale (surchargeable par DB_URL).
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/noodo}
+    username: ${DB_USER:noodo_app}
+    password: ${DB_PASSWORD:dev}
+  flyway:
+    # Compte proprietaire des migrations en dev.
+    user: ${DB_MIGRATION_USER:noodo_migration}
+    password: ${DB_MIGRATION_PASSWORD:dev}
+
+springdoc:
+  swagger-ui:
+    # Interface Swagger UI exposee uniquement en developpement.
+    enabled: true
+    path: /swagger-ui.html
+
+noodo:
+  # Origines du serveur Angular local autorisees par CORS.
+  cors-origins: ${CORS_ORIGINS:http://localhost:4200,http://127.0.0.1:4200}
+  jwt:
+    # Genere une paire de cles ES256 ephemere au demarrage (jamais en production).
+    ephemeral-dev-key: true
