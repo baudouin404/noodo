@@ -1,3 +1,9 @@
+/**
+ * Page de gestion du profil et du compte.
+ * Regroupe les informations personnelles, le commerce, les consentements, les reglages, les employes, les demandes RGPD et l'abonnement PREMIUM.
+ * Proprietes / signaux utilises : `api`, `auth`, `profil`, `consentements`, `reglages`, `employes`, `demandesDonnees`, `abonnements`, `erreur`, `succes`, `chargementConsentements`, `chargementEmployes`, `enregistrementProfil`, `enregistrementCompte`, `enregistrementReglages`, `creationEmploye`, `activationEnCours`, `demandePremiumEnCours`, `demandeSuppressionEnCours`, `annulationDemandeEnCours`, `proprietaire`, `nombreEmployesActifs`, `premiumEnAttente`, `demandeSuppressionActive`.
+ */
+
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';

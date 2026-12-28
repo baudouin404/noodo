@@ -1,3 +1,8 @@
+/**
+ * Composant UI de barre superieure affichant le titre, le sous-titre et le logo NOODO.
+ * Proprietes / signaux utilises : `titre`, `sousTitre`, `showLogo`.
+ */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({

@@ -1,3 +1,8 @@
+/**
+ * Composant UI bouton reutilisable (label, variante, taille, type, etat desactive) emettant un evenement de clic.
+ * Proprietes / signaux utilises : `variant`, `size`, `type`, `disabled`, `clicked`, `classes`.
+ */
+
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 export type ButtonVariant = 'primary' | 'action' | 'outline' | 'ghost' | 'danger';

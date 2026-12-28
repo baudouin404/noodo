@@ -1,3 +1,8 @@
+/**
+ * Schema et ouverture de la base IndexedDB par utilisateur.
+ * Definit les magasins operations, filePending, meta et referentiels ainsi que leurs index.
+ */
+
 import { DBSchema, IDBPDatabase, openDB } from 'idb';
 
 export type EtatLocal = 'BROUILLON' | 'EN_ATTENTE' | 'SYNCHRONISEE' | 'CONFIRMEE' | 'ANNULEE' | 'CONFLIT' | 'ERREUR';
@@ -38,6 +43,9 @@ interface NoodoDB extends DBSchema {
   referentiels: { key: string; value: { payload: ArrayBuffer; iv: Uint8Array } };
 }
 
+// Une base IndexedDB distincte par utilisateur (isolation multi-comptes sur un meme appareil).
+// Magasins : operations (etat local par operation, index par date), filePending (file de synchronisation, index par prochain essai),
+// meta (cle de coffre enveloppee et profil de session hors ligne chiffre) et referentiels (categories mises en cache chiffrees).
 export async function openLocalDb(utilisateurId: string): Promise<IDBPDatabase<NoodoDB>> {
   return openDB<NoodoDB>(`noodo-${utilisateurId}`, 1, {
     upgrade(db) {

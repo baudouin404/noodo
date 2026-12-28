@@ -1,3 +1,8 @@
+/**
+ * Tests unitaires du moteur de synchronisation hors ligne (file, envoi par lots, conflits et reprises).
+ * Proprietes / signaux utilises : `online`.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { of, throwError } from 'rxjs';

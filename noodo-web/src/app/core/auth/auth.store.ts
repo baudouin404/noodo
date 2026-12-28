@@ -1,3 +1,10 @@
+/**
+ * Store de session base sur les signals Angular.
+ * Conserve le jeton d'acces en memoire, l'utilisateur, le compte, les droits et les indicateurs hors ligne.
+ * Expose estConnectee/estPremium et orchestre refreshOnce() (mutualise) et logoutLocal().
+ * Proprietes / signaux utilises : `api`, `token`, `utilisateur`, `compte`, `droits`, `modeHorsLigne`, `sessionLocaleDisponible`, `estConnectee`, `estPremium`.
+ */
+
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import { CompteDto, DroitsDto, TokenPair, UtilisateurDto } from '../../shared/models/dto';
@@ -9,6 +16,7 @@ export class AuthStore {
   private readonly api = inject(ApiClient);
   private refreshInFlight$: Observable<string> | null = null;
 
+  // Le jeton d'acces reste uniquement en memoire (jamais dans localStorage) ; le refresh est un cookie HttpOnly.
   readonly token = signal<string | null>(null);
   readonly utilisateur = signal<UtilisateurDto | null>(null);
   readonly compte = signal<CompteDto | null>(null);
@@ -19,6 +27,7 @@ export class AuthStore {
   readonly estConnectee = computed(() => this.utilisateur() !== null && (this.token() !== null || this.modeHorsLigne()));
   readonly estPremium = computed(() => this.compte()?.offre === 'PREMIUM');
 
+  // Au demarrage : tente un refresh silencieux ; en cas d'erreur reseau (statut 0), signale qu'une session locale hors ligne existe.
   restaurerSession(): Observable<string | null> {
     return this.refreshOnce().pipe(
       catchError((cause: unknown) => {
@@ -47,6 +56,7 @@ export class AuthStore {
     this.sessionLocaleDisponible.set(false);
   }
 
+  // Mutualise les appels concurrents de refresh : un seul POST /auth/rafraichir en vol, partage via shareReplay(1).
   refreshOnce(): Observable<string> {
     if (!this.refreshInFlight$) {
       this.refreshInFlight$ = this.api.post<TokenPair>('/auth/rafraichir', {}).pipe(
@@ -65,6 +75,7 @@ export class AuthStore {
     return this.refreshInFlight$;
   }
 
+  // Deconnexion locale : purge les signaux de session et verrouille le coffre chiffre en memoire.
   logoutLocal(): void {
     this.token.set(null);
     this.utilisateur.set(null);

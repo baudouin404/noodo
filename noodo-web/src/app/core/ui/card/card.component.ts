@@ -1,3 +1,8 @@
+/**
+ * Composant UI de carte de contenu, avec variante hero pour les mises en avant.
+ * Proprietes / signaux utilises : `hero`.
+ */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({

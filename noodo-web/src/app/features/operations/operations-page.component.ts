@@ -1,3 +1,9 @@
+/**
+ * Page du journal des operations.
+ * Charge et filtre les operations, permet la saisie en ligne ou hors ligne (file de synchronisation), la correction et la resolution des conflits.
+ * Proprietes / signaux utilises : `api`, `router`, `auth`, `network`, `sync`, `conflicts`, `operations`, `categories`, `operationEnCorrection`, `chargement`, `enCours`, `erreur`, `confirmation`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';

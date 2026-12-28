@@ -1,3 +1,8 @@
+/**
+ * Page de connexion administrateur avec telephone, mot de passe et code TOTP.
+ * Proprietes / signaux utilises : `api`, `router`, `auth`, `enCours`, `erreur`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';

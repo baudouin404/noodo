@@ -1,3 +1,9 @@
+/**
+ * Page de gestion des budgets mensuels par categorie.
+ * Charge budgets/categories/notifications, cree et modifie les plafonds, marque les notifications lues et affiche l'etat premium.
+ * Proprietes / signaux utilises : `api`, `budgets`, `categories`, `notifications`, `chargement`, `enCours`, `premiumRequis`, `accesRefuse`, `erreur`, `confirmation`, `budgetModifieId`, `suppressionConfirmeeId`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';

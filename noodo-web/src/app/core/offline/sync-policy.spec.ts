@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires de la politique de synchronisation (taille des lots et delais de reessai).
+ */
+
 import { batchSyncItems, retryDelayMs } from './sync-policy';
 
 describe('offline sync policy', () => {

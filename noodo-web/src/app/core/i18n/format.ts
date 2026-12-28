@@ -1,3 +1,7 @@
+/**
+ * Utilitaires de formatage et de generation d'identifiants (UUIDv7, montants FCFA, dates).
+ */
+
 export const MONTANT_MAX_FCFA = 2_000_000;
 
 /**

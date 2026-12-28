@@ -1,3 +1,8 @@
+/**
+ * Composant UI de controle segmente pour choisir une option parmi une liste.
+ * Proprietes / signaux utilises : `selectedChange`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 export interface SegOption<T extends string = string> {

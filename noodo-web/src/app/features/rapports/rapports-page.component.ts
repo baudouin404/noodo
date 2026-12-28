@@ -1,10 +1,17 @@
+/**
+ * Page des rapports financiers (journalier, mensuel, du soir, detaille) et des exports XLSX/CSV.
+ * Proprietes / signaux utilises : `api`, `resume`, `rapportSoir`, `detail`, `exports`, `chargementResume`, `chargementSoir`, `chargementDetail`, `exportEnCours`, `premiumRequis`, `exportPremiumRequis`, `erreur`, `confirmation`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiClient } from '../../core/http/api';
 import { formatDateFr, formatFcfa } from '../../core/i18n/format';
 import {
+  CreationExport,
   ErreurApi,
+  ExportDemandeDto,
   RapportDetailleDto,
   RapportResumeDto,
 } from '../../shared/models/dto';
@@ -30,6 +37,7 @@ type GranulariteRapport = 'jour' | 'semaine' | 'mois';
       </header>
       <main class="body">
         @if (erreur()) { <p class="banner e lift" role="alert">{{ erreur() }}</p> }
+        @if (confirmation()) { <p class="banner i lift" role="status">{{ confirmation() }}</p> }
 
         <section class="card filters lift">
           <div class="seg" aria-label="Période du résumé">
@@ -175,6 +183,73 @@ type GranulariteRapport = 'jour' | 'semaine' | 'mois';
           }
         </section>
 
+        <div class="sec detail-heading">
+          <h2 class="h2">Export métier Excel / CSV</h2>
+          <span class="premium-label">Premium</span>
+        </div>
+        <section class="card detail-card">
+          <p class="sm mut export-intro">Export filtrable de vos opérations et factures (366 jours max). Distinct de l’export des données personnelles.</p>
+          <div class="detail-controls">
+            <div class="fld">
+              <label for="exportDu">Du</label>
+              <div class="inp"><input id="exportDu" name="exportDu" type="date" [(ngModel)]="exportDu" /></div>
+            </div>
+            <div class="fld">
+              <label for="exportAu">Au</label>
+              <div class="inp"><input id="exportAu" name="exportAu" type="date" [(ngModel)]="exportAu" [min]="exportDu" /></div>
+            </div>
+          </div>
+          <div class="detail-controls">
+            <div class="fld">
+              <label for="exportFormat">Format</label>
+              <div class="inp">
+                <select id="exportFormat" name="exportFormat" [(ngModel)]="exportFormat">
+                  <option value="XLSX">Excel (.xlsx)</option>
+                  <option value="CSV">CSV (.csv)</option>
+                </select>
+              </div>
+            </div>
+            <div class="fld">
+              <label for="exportDestination">Périmètre</label>
+              <div class="inp">
+                <select id="exportDestination" name="exportDestination" [(ngModel)]="exportDestination">
+                  <option value="TOUTES">Tout le compte</option>
+                  <option value="ACTIVITE">Activité</option>
+                  <option value="FOYER">Foyer</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="fld">
+            <label for="exportType">Type d’opérations</label>
+            <div class="inp">
+              <select id="exportType" name="exportType" [(ngModel)]="exportType">
+                <option value="">Recettes et dépenses</option>
+                <option value="RECETTE">Recettes uniquement</option>
+                <option value="DEPENSE">Dépenses uniquement</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn p detail-button" type="button" [disabled]="exportEnCours()" (click)="genererExport()">
+            {{ exportEnCours() ? 'Génération…' : 'Générer et télécharger' }}
+          </button>
+          @if (exportPremiumRequis()) {
+            <div class="premium-prompt" role="status">
+              <h3 class="h3">L’export Excel est réservé à Premium</h3>
+              <p class="sm mut">Passez à l’offre Premium pour exporter vos opérations et factures filtrées.</p>
+            </div>
+          }
+          @if (exports().length > 0) {
+            <h3 class="h3 section-title">Exports récents</h3>
+            @for (item of exports(); track item.id) {
+              <div class="point-row">
+                <span>{{ item.format }} · {{ formaterDate(item.du) }} – {{ formaterDate(item.au) }}</span>
+                <button class="text-action" type="button" (click)="telechargerExport(item)">Télécharger</button>
+              </div>
+            }
+          }
+        </section>
+
         <nav class="tab dense" aria-label="Navigation principale">
           <a routerLink="/accueil"><span>⌂</span>Accueil</a>
           <a routerLink="/operations"><span>＋</span>Opérations</a>
@@ -204,6 +279,7 @@ type GranulariteRapport = 'jour' | 'semaine' | 'mois';
     .premium-label { padding: 4px 8px; border-radius: 999px; background: var(--wax-100); color: var(--wax); font-size: 11px; font-weight: 700; }
     .detail-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .detail-button { width: 100%; }
+    .export-intro { margin-bottom: 12px; }
     .premium-prompt { margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--canvas); text-align: center; }
     .premium-prompt .h3 { margin-bottom: 6px; }
     .detail-result { margin-top: 18px; }
@@ -215,6 +291,7 @@ type GranulariteRapport = 'jour' | 'semaine' | 'mois';
     .meter { height: 7px; margin-top: 6px; border-radius: 999px; overflow: hidden; background: var(--canvas); }
     .meter span { display: block; height: 100%; border-radius: inherit; background: var(--orange); }
     .meter span.income { background: var(--wax); }
+    .text-action { border: 0; background: transparent; color: var(--wax); font-size: 12px; font-weight: 700; }
     @media (max-width: 380px) {
       .detail-controls { grid-template-columns: 1fr; gap: 0; }
     }
@@ -225,11 +302,15 @@ export class RapportsPageComponent {
   readonly resume = signal<RapportResumeDto | null>(null);
   readonly rapportSoir = signal<RapportResumeDto | null>(null);
   readonly detail = signal<RapportDetailleDto | null>(null);
+  readonly exports = signal<ExportDemandeDto[]>([]);
   readonly chargementResume = signal(true);
   readonly chargementSoir = signal(true);
   readonly chargementDetail = signal(false);
+  readonly exportEnCours = signal(false);
   readonly premiumRequis = signal(false);
+  readonly exportPremiumRequis = signal(false);
   readonly erreur = signal('');
+  readonly confirmation = signal('');
 
   modeResume: 'jour' | 'mois' = 'jour';
   granularite: GranulariteRapport = 'jour';
@@ -238,9 +319,16 @@ export class RapportsPageComponent {
   date = this.dateLocale();
   periode = this.periodeLocale();
 
+  exportDu = `${this.periodeLocale()}-01`;
+  exportAu = this.dateLocale();
+  exportFormat: 'XLSX' | 'CSV' = 'XLSX';
+  exportDestination: DestinationRapport = 'TOUTES';
+  exportType: '' | 'RECETTE' | 'DEPENSE' = '';
+
   constructor() {
     this.chargerResume();
     this.chargerSoir();
+    this.chargerExports();
   }
 
   choisirMode(mode: 'jour' | 'mois'): void {
@@ -311,6 +399,62 @@ export class RapportsPageComponent {
         }
         this.chargementDetail.set(false);
       },
+    });
+  }
+
+  chargerExports(): void {
+    this.api.get<ExportDemandeDto[]>('/exports').subscribe({
+      next: (items) => this.exports.set(items),
+      error: (cause: ErreurApi) => {
+        if (cause.code === 'PREMIUM_REQUIS') {
+          this.exportPremiumRequis.set(true);
+        }
+      },
+    });
+  }
+
+  genererExport(): void {
+    this.exportEnCours.set(true);
+    this.exportPremiumRequis.set(false);
+    this.erreur.set('');
+    this.confirmation.set('');
+    const cmd: CreationExport = {
+      du: this.exportDu,
+      au: this.exportAu,
+      format: this.exportFormat,
+      destination: this.exportDestination,
+      ...(this.exportType ? { type: this.exportType } : {}),
+    };
+    this.api.post<ExportDemandeDto>('/exports', cmd).subscribe({
+      next: (demande) => {
+        this.exports.update((items) => [demande, ...items]);
+        this.exportEnCours.set(false);
+        this.confirmation.set(`Export ${demande.format} prêt.`);
+        this.telechargerExport(demande);
+      },
+      error: (cause: ErreurApi) => {
+        if (cause.code === 'PREMIUM_REQUIS') {
+          this.exportPremiumRequis.set(true);
+        } else {
+          this.erreur.set(cause.message);
+        }
+        this.exportEnCours.set(false);
+      },
+    });
+  }
+
+  telechargerExport(item: ExportDemandeDto): void {
+    this.api.getBlob(`/exports/${item.id}/telecharger`).subscribe({
+      next: (blob) => {
+        const ext = item.format === 'CSV' ? 'csv' : 'xlsx';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `noodo-export-${item.du}-au-${item.au}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (cause: ErreurApi) => this.erreur.set(cause.message),
     });
   }
 

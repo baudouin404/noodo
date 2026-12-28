@@ -1,3 +1,8 @@
+/**
+ * Composant UI enveloppant un champ de formulaire (label, identifiant, erreur, indication).
+ * Proprietes / signaux utilises : `forId`, `error`, `hint`.
+ */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({

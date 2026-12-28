@@ -1,3 +1,8 @@
+/**
+ * Composant UI d'etiquette d'etat coloree selon l'etat fourni.
+ * Proprietes / signaux utilises : `chipClass`.
+ */
+
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 const CHIP_CLASS_MAP: Record<string, string> = {

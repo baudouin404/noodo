@@ -1,3 +1,7 @@
+/**
+ * Composant de vitrine/socle d'accueil reutilisant la barre superieure et une carte hero.
+ */
+
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FR } from '../../core/i18n/fr';
 import { NoodoAppBarComponent } from '../../core/ui/app-bar/app-bar.component';

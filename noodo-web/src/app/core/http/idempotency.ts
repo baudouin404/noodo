@@ -1,3 +1,7 @@
+/**
+ * Generateur de cle d'idempotence UUIDv7 et constructeur de l'en-tete Idempotency-Key.
+ */
+
 import { HttpHeaders } from '@angular/common/http';
 import { uuidv7 } from '../i18n/format';
 

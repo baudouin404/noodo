@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires du composant de connexion administrateur.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';

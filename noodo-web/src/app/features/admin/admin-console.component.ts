@@ -1,3 +1,9 @@
+/**
+ * Console d'administration multi-onglets (tableau de bord, comptes, reglages, categories modeles, unites, journaux, demandes de donnees, abonnements).
+ * Pilote les actions ADMIN/SUPPORT via l'API et gere les etats de chargement, d'erreur et de confirmation.
+ * Proprietes / signaux utilises : `api`, `auth`, `enCours`, `erreur`, `message`, `tab`, `dashboard`, `comptes`, `compteSelectionne`, `reglages`, `categoriesModeles`, `unites`, `journalAudit`, `journalSecurite`, `demandes`, `abonnements`, `motDePasseTemporaire`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';

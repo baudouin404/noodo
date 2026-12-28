@@ -1,3 +1,5 @@
+// Configuration ESLint (flat config) du frontend NOODO :
+// regles recommandees TypeScript/Angular et conventions de nommage des selecteurs (prefixe noodo).
 const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
@@ -10,6 +12,7 @@ module.exports = tseslint.config(
       ...tseslint.configs.recommended,
       ...angular.configs.tsRecommended,
     ],
+    // Analyse aussi les templates inline des composants Angular.
     processor: angular.processInlineTemplates,
     rules: {
       '@angular-eslint/directive-selector': [

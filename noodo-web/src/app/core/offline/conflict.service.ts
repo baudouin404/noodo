@@ -1,3 +1,8 @@
+/**
+ * Service exposant les conflits de synchronisation en attente et declarant leur resolution (choix serveur ou local).
+ * Proprietes / signaux utilises : `sync`, `conflits`.
+ */
+
 import { Injectable, computed, inject } from '@angular/core';
 import { SyncEngine } from './sync-engine';
 

@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires des utilitaires de formatage (UUIDv7, dates, montants).
+ */
+
 import { formatDateFr, formatFcfa, isValidMontantFcfa, uuidv7 } from './format';
 
 describe('format utilities (RG-01, D-04, D-20)', () => {

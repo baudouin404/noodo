@@ -1,3 +1,8 @@
+/**
+ * Composant UI d'etat vide avec titre, description et action optionnelle.
+ * Proprietes / signaux utilises : `actionLabel`, `action`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NoodoButtonComponent } from '../button/button.component';
 

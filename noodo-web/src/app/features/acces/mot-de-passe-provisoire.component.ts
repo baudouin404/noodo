@@ -1,3 +1,8 @@
+/**
+ * Page imposant le changement du mot de passe provisoire avant l'acces aux fonctionnalites.
+ * Proprietes / signaux utilises : `api`, `router`, `sync`, `auth`, `erreur`, `enCours`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';

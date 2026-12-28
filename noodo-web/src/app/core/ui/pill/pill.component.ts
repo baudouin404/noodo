@@ -1,3 +1,8 @@
+/**
+ * Composant UI de bouton pilule selectionnable (label, etat actif).
+ * Proprietes / signaux utilises : `active`, `toggled`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 @Component({

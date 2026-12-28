@@ -1,3 +1,8 @@
+/**
+ * Composant UI de notification toast temporaire.
+ * Proprietes / signaux utilises : `visible`.
+ */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({

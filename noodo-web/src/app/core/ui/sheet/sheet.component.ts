@@ -1,3 +1,8 @@
+/**
+ * Composant UI de panneau inferieur coulissant (sheet) avec titre et fermeture.
+ * Proprietes / signaux utilises : `open`, `titre`, `closed`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 @Component({

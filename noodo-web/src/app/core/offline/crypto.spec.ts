@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires du chiffrement local AES-GCM/PBKDF2 (scellement, ouverture, verrouillage).
+ */
+
 import { lock, open, seal, unlock } from './crypto';
 
 describe('crypto AES-GCM 256 (D-10, T-SEC-09)', () => {

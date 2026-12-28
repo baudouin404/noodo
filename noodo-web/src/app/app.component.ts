@@ -1,3 +1,8 @@
+/**
+ * Composant racine standalone de NOODO.
+ * Affiche uniquement le router-outlet avec la strategie OnPush.
+ */
+
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 

@@ -1,3 +1,8 @@
+/**
+ * Service signalant l'etat de connexion reseau a partir de navigator.onLine et des evenements online/offline.
+ * Proprietes / signaux utilises : `online`.
+ */
+
 import { Injectable, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })

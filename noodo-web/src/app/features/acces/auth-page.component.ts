@@ -1,3 +1,9 @@
+/**
+ * Page d'acces (connexion ou inscription selon data.mode).
+ * Gere le formulaire, la validation, l'appel API, la connexion hors ligne et la redirection apres session.
+ * Proprietes / signaux utilises : `api`, `auth`, `sync`, `network`, `router`, `route`, `erreur`, `enCours`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';

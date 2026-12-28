@@ -1,3 +1,9 @@
+/**
+ * Garde de route verifiant l'authentification.
+ * Redirige vers la connexion, impose le changement de mot de passe provisoire et restreint la navigation en mode hors ligne.
+ * Proprietes / signaux utilises : `auth`, `router`.
+ */
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthStore } from './auth.store';

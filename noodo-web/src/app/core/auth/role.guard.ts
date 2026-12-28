@@ -1,3 +1,8 @@
+/**
+ * Fabrique de garde verifiant que le role de l'utilisateur fait partie des roles autorises.
+ * Proprietes / signaux utilises : `auth`, `router`.
+ */
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { UtilisateurDto } from '../../shared/models/dto';

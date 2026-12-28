@@ -1,8 +1,14 @@
+/**
+ * Table de routage lazy-loaded de NOODO.
+ * Protege les pages via authGuard/roleGuard et redirige les chemins inconnus vers /accueil.
+ */
+
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
+  // Racine redirigee vers /accueil ; chaque ecran est charge paresseusement (loadComponent) pour reduire le bundle initial.
   {
     path: '',
     pathMatch: 'full',
@@ -12,6 +18,7 @@ export const routes: Routes = [
     path: 'admin/connexion',
     loadComponent: () => import('./features/admin/admin-login.component').then((m) => m.AdminLoginComponent),
   },
+  // Console d'administration : session valide et role ADMIN ou SUPPORT requis.
   {
     path: 'admin',
     canActivate: [authGuard, roleGuard('ADMIN', 'SUPPORT')],
@@ -73,5 +80,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/compte/compte-page.component').then((m) => m.ComptePageComponent),
   },
+  // Route inconnue : retour vers le tableau de bord (authGuard redirigera vers la connexion si necessaire).
   { path: '**', redirectTo: 'accueil' },
 ];

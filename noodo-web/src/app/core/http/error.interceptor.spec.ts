@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires de l'intercepteur d'erreurs HTTP (normalisation ErreurApi et erreur reseau).
+ */
+
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';

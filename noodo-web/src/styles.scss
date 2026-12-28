@@ -1,3 +1,10 @@
+/*
+ * Feuille de style globale NOODO (design system mobile-first).
+ * Role : charge les polices auto-hebergees, definit les variables de couleurs/espacements/ombres
+ * (theme clair marine/orange/blanc), les styles de base et les classes de mise en page
+ * (coque applicative .app-shell, en-tetes .hdr, formulaires, cartes, navigation basse, etc.).
+ * Les composants Angular reutilisent ces variables CSS et leurs propres styles encapsules.
+ */
 /* Polices auto-hébergées (EX-33, 4.4, 16.4) */
 @use '@fontsource/inter/400.css' as *;
 @use '@fontsource/inter/500.css' as *;

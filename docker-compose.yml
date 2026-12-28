@@ -1,5 +1,7 @@
+# Orchestration locale NOODO : PostgreSQL + API Spring Boot + frontend Angular servi par nginx.
 services:
   db:
+    # Base PostgreSQL avec script d'initialisation des roles (noodo_migration, noodo_app, noodo_admin).
     image: postgres:16
     environment:
       POSTGRES_DB: noodo
@@ -8,17 +10,22 @@ services:
     ports:
       - "5432:5432"
     volumes:
+      # Volume persistant des donnees PostgreSQL.
       - dbdata:/var/lib/postgresql/data
+      # Script SQL cree les roles applicatifs avant les migrations Flyway.
       - ./ops/init_db.sql:/opt/noodo/init_db.sql:ro
       - ./ops/docker-init-db.sh:/docker-entrypoint-initdb.d/00_init.sh:ro
     healthcheck:
+      # L'API ne demarre qu'une fois PostgreSQL pret.
       test: ["CMD-SHELL", "pg_isready -U noodo_owner -d noodo"]
       interval: 5s
       retries: 10
 
   api:
+    # Image construite depuis noodo-api/Dockerfile (Java 21, jar Spring Boot).
     build: ./noodo-api
     env_file:
+      # Secrets locaux optionnels (bootstrap admin, cle MFA) non versionnes.
       - path: ./pass.txt
         required: false
       - path: ./mfa-setup.txt
@@ -27,6 +34,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      # Connexion interne au service db et profil dev.
       DB_URL: jdbc:postgresql://db:5432/noodo
       DB_PASSWORD: dev
       DB_MIGRATION_PASSWORD: dev
@@ -38,6 +46,7 @@ services:
       - "8080:8080"
 
   web:
+    # Frontend Angular build production servi par nginx (proxy /api vers le service api).
     build: ./noodo-web
     depends_on:
       api:
@@ -46,4 +55,5 @@ services:
       - "4200:80"
 
 volumes:
+  # Volume nomme conservant la base entre les redemarrages.
   dbdata: {}

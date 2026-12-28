@@ -1,3 +1,8 @@
+/**
+ * Composant UI de boite de dialogue accessible pour confirmations et actions destructives.
+ * Proprietes / signaux utilises : `open`, `confirmLabel`, `cancelLabel`, `destructive`, `confirmed`, `cancelled`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NoodoButtonComponent } from '../button/button.component';
 

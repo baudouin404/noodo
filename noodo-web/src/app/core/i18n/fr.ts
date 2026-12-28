@@ -1,3 +1,7 @@
+/**
+ * Dictionnaire central des libelles francais de l'interface (navigation, messages, erreurs, consentements).
+ */
+
 export const FR = {
   appName: 'NOODO',
   tagline: 'Gestion financière simple pour votre commerce',

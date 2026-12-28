@@ -1,3 +1,7 @@
+/**
+ * Modeles TypeScript de la file hors ligne : commandes de creation/correction, conflits et elements en attente.
+ */
+
 import { CorrectionOperationCmd, OperationCreation, OperationDto } from '../../shared/models/dto';
 
 export interface CreationHorsLigne {

@@ -1,3 +1,10 @@
+/**
+ * Moteur de synchronisation hors ligne.
+ * Prepare le coffre local par utilisateur, chiffre les commandes dans IndexedDB, les envoie par lots a /synchro/lots avec idempotence,
+ * gere les conflits, les echecs et les reessais progressifs.
+ * Proprietes / signaux utilises : `api`, `auth`, `network`, `utilisateurActif`, `pret`, `file`, `erreur`.
+ */
+
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient } from '../http/api';
@@ -33,6 +40,8 @@ export class SyncEngine {
   readonly erreur = signal('');
 
   constructor() {
+    // Effet reactif : verrouille/reinitialise la file a la deconnexion, et lance une synchro automatique
+    // des que l'utilisatrice est connectee, le reseau disponible et le coffre local deverrouille.
     effect(() => {
       if (!this.auth.utilisateur()) {
         this.utilisateurActif.set(null);
@@ -47,6 +56,8 @@ export class SyncEngine {
     });
   }
 
+  // Prepare le coffre local de l'utilisateur : deverrouille la cle existante ou en cree une (sel 16 octets + DEK enveloppee).
+  // Refuse d'ecraser une cle absente si des donnees locales existent deja (protection anti-perte de donnees).
   async preparer(utilisateurId: string, motDePasse: string): Promise<void> {
     if (!utilisateurId || !motDePasse) {
       throw new Error('L’utilisateur et le mot de passe sont nécessaires pour protéger les données hors ligne.');
@@ -61,6 +72,7 @@ export class SyncEngine {
       throw new Error('La clé de chiffrement locale est illisible; les données hors ligne ont été conservées.');
     }
     if (cleExistante) {
+      // Coffre existant : le mot de passe depenveloppe la DEK sans modifier les donnees stockees.
       await unlock(motDePasse, cleExistante.sel, cleExistante.cleEnveloppee);
     } else {
       const aDesDonnees = (await db.getAll('operations')).length > 0
@@ -78,6 +90,7 @@ export class SyncEngine {
     await this.actualiserFile();
   }
 
+  // Memorise le profil minimal chiffre pour permettre une reconnexion hors ligne ulterieure.
   async memoriserSessionHorsLigne(utilisateur: UtilisateurDto): Promise<void> {
     const db = await this.baseLocale();
     const profilLocal = utilisateur;
@@ -86,6 +99,7 @@ export class SyncEngine {
     if (typeof localStorage !== 'undefined') localStorage.setItem('noodo-dernier-utilisateur', utilisateur.id);
   }
 
+  // Restaure la session hors ligne du dernier utilisateur prepare sur l'appareil apres verification du mot de passe local.
   async restaurerSessionHorsLigne(motDePasse: string): Promise<UtilisateurDto> {
     lock();
     this.utilisateurActif.set(null);
@@ -127,6 +141,7 @@ export class SyncEngine {
     await db.put('referentiels', chiffrees, 'categories');
   }
 
+  // Ajoute une creation/correction chiffree dans IndexedDB (transaction atomique operations + filePending) puis declenche la synchro si en ligne.
   async mettreEnFile(commande: CommandeHorsLigne): Promise<void> {
     const db = await this.baseLocale();
     const id = commande.type === 'OPERATION' ? commande.charge.id : commande.charge.nouvelleId;
@@ -189,6 +204,8 @@ export class SyncEngine {
     this.file.set(elements.sort((a, b) => a.id.localeCompare(b.id)));
   }
 
+  // Boucle de synchronisation : envoie un lot a la fois vers POST /synchro/lots avec la cle d'idempotence du lot.
+  // Les elements d'un lot en cours conservent la meme lotCle tant que l'accuse n'est pas recu, permettant un rejeu sans doublon serveur.
   async synchroniser(): Promise<void> {
     if (this.synchronisationEnCours || !this.network.online() || !this.pret() || this.auth.modeHorsLigne()) return;
     this.synchronisationEnCours = true;
@@ -215,6 +232,7 @@ export class SyncEngine {
           this.programmerNouvelEssai(attente);
           break;
         }
+        // Regroupe les candidats en lot de 50 max ; la cle de lot est persistee avant l'envoi pour garantir l'idempotence en cas de coupure.
         const lot = batchSyncItems(candidats)[0];
         const cleLot = cleExistante ?? uuidv7();
         const stabilises = await Promise.all(lot.map(async (record) => {
@@ -245,6 +263,7 @@ export class SyncEngine {
           await this.actualiserFile();
           break;
         }
+        // Traite chaque accuse individuallement : CREEE/DEJA_PRESENTE supprime de la file, CONFLIT stocke les deux versions, sinon ERREUR.
         for (const [index, record] of stabilises.entries()) {
           await this.traiterResultat(db, record, commandes[index], reponse.resultats[index]);
         }
@@ -257,6 +276,7 @@ export class SyncEngine {
     }
   }
 
+  // Relance manuelle d'un element en erreur definitive (remet prochainEssai a maintenant et efface l'ancienne cle de lot).
   async reessayer(id: string): Promise<void> {
     const db = await this.baseLocale();
     const record = await db.get('filePending', id);
@@ -268,6 +288,8 @@ export class SyncEngine {
     if (this.network.online()) void this.synchroniser();
   }
 
+  // Resolution d'un conflit : SERVEUR remplace l'original local par la version serveur, LOCAL cree une nouvelle correction
+  // basee sur la version serveur courante (interdit aux employes si l'operation n'est pas la leur ou serveur annule).
   async resoudreConflit(id: string, choix: 'SERVEUR' | 'LOCAL'): Promise<void> {
     const db = await this.baseLocale();
     const record = await db.get('filePending', id);
@@ -360,6 +382,8 @@ export class SyncEngine {
     if (locale) await db.put('operations', { ...locale, etat: 'ERREUR' });
   }
 
+  // Gestion d'un echec reseau/serveur : 401 = arret sans retry, erreurs transitoires (0, 408, 429, 5xx) = reessai progressif,
+  // autres 4xx = statut ERREUR definitif necessitant une intervention.
   private async gererEchec(
     db: Awaited<ReturnType<typeof openLocalDb>>,
     records: FilePendingRecord[],
@@ -395,6 +419,7 @@ export class SyncEngine {
     }
   }
 
+  // Programme un setTimeout sur l'element EN_ATTENTE dont le prochainEssai est le plus proche.
   private programmerNouvelEssai(records: FilePendingRecord[]): void {
     const prochaine = records
       .filter((record) => record.etat === 'EN_ATTENTE')
@@ -406,6 +431,7 @@ export class SyncEngine {
     this.temporisateur = setTimeout(() => void this.synchroniser(), Math.max(0, prochaine - Date.now()));
   }
 
+  // Garde-fou : toute lecture/ecriture IndexedDB exige une utilisatrice active et un coffre deverrouille.
   private async baseLocale(): Promise<Awaited<ReturnType<typeof openLocalDb>>> {
     const utilisateurId = this.utilisateurActif();
     if (!utilisateurId || !this.pret()) {

@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires de la page de facturation.
+ */
+
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -87,6 +91,7 @@ describe('FacturesPageComponent', () => {
       dateEmission: expect.any(String),
       dateEcheance: expect.any(String),
       lignes: [{ libelle: 'Repas', quantite: 2, prixUnitaire: 5000 }],
+      brouillon: false,
     });
     expect(component.factures()).toEqual([facture]);
 

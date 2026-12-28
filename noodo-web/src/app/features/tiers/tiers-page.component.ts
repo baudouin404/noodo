@@ -1,3 +1,8 @@
+/**
+ * Page du repertoire des tiers (clients/fournisseurs) : creation, modification, archivage/restauration et affichage des archives.
+ * Proprietes / signaux utilises : `api`, `tiers`, `tiersEnEdition`, `afficherArchives`, `chargement`, `enCours`, `erreur`, `confirmation`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';

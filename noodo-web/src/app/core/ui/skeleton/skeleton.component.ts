@@ -1,3 +1,8 @@
+/**
+ * Composant UI de placeholder de chargement (skeleton) dimensionnable.
+ * Proprietes / signaux utilises : `height`, `width`.
+ */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({

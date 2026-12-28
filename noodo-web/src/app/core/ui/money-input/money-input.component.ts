@@ -1,3 +1,9 @@
+/**
+ * Composant UI de saisie de montant en FCFA.
+ * Nettoie la saisie (chiffres uniquement), formate l'affichage et emet la valeur numerique.
+ * Proprietes / signaux utilises : `inputId`, `placeholder`, `error`, `valueChange`, `rawValue`.
+ */
+
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FR } from '../../i18n/fr';
 import { MONTANT_MAX_FCFA, isValidMontantFcfa } from '../../i18n/format';

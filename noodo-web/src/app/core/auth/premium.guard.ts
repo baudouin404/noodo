@@ -1,3 +1,8 @@
+/**
+ * Garde de route verifiant que l'offre du compte est PREMIUM.
+ * Proprietes / signaux utilises : `auth`, `router`.
+ */
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthStore } from './auth.store';

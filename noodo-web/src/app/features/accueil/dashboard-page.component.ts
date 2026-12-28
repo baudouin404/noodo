@@ -1,3 +1,9 @@
+/**
+ * Page d'accueil tableau de bord.
+ * Charge les donnees /tableau-de-bord, affiche les totaux, la courbe, les dernieres operations et les alertes, et propose la deconnexion.
+ * Proprietes / signaux utilises : `auth`, `api`, `router`, `donnees`, `chargement`, `erreur`.
+ */
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';

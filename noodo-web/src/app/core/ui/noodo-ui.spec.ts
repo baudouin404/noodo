@@ -1,3 +1,7 @@
+/**
+ * Tests unitaires des composants UI reutilisables de NOODO.
+ */
+
 import { render, screen, fireEvent } from '@testing-library/angular';
 import { NoodoButtonComponent } from './button/button.component';
 import { NoodoChipComponent } from './chip/chip.component';

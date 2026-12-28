@@ -1,3 +1,8 @@
+/**
+ * Composant UI de bandeau de message avec variantes (information, succes, erreur).
+ * Proprietes / signaux utilises : `variant`, `bannerClass`.
+ */
+
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
