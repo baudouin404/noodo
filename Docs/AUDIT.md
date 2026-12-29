@@ -1,151 +1,59 @@
-# AUDIT TECHNIQUE — NOODO (Phase 1)
+# Audit technique et conformité — NOODO
 
-> Date : 23 décembre 2026  
-> Référence unique : `Docs/NOODO - Dossier technique.pdf`, `Docs/V1__init.sql`, `Docs/NOODO - Diagrammes UML.pdf`, `Docs/NOODO_maquettes_64_ecrans/shots/`  
-> État audité : commit `775ac16` (`fix(boot): démarrage reproductible`)
+> Date de révision : 29 décembre 2026  
+> Périmètre : `noodo-api` (Spring Boot 3.3.7 / Java 21 / PostgreSQL / Flyway V1–V5), `noodo-web` (Angular 18.2.13 PWA), `Docs/` (cahier des charges v3, diagrammes, backlog, maquettes).  
+> Références de vérité : code source et migrations `noodo-api/src/main/resources/db/migration/V1..V5.sql`. L’ancien audit « Phase 1 » du 23 décembre 2026 (commit `775ac16`, 1/109 endpoints, 0/64 écrans) est historique et ne décrit plus le projet.
 
-## 1. Synthèse exécutive
+## 1. Synthèse de l’état vérifié
 
-| Axe | Constat | Gravité |
+| Axe | État vérifié | Niveau |
 |---|---|---|
-| **P1 — Démarrage** | **Résolu en Phase 0** : `docker compose up -d db`, `./mvnw -U clean verify` (4 unitaires + 9 IT Testcontainers verts), API `readiness=UP`, Swagger/OpenAPI `200` en `dev`, `ops/smoke.sh` = `Smoke OK`. | Résolu |
-| **P2 — Exploitation de Spring** | `JdbcTemplate` direct dans 3 services transverses, `@ConfigurationProperties` non validées, `AuthService` incomplet (`AUTH-02`), 13 modules métier absents, pas d'événements Spring ni `@Cacheable` ni jobs `@Scheduled`. | Bloquante |
-| **P3 — Exceptions et tests** | Pas de hiérarchie `NoodoException`, handlers incomplets (`405`/`409` optimiste/`400` header), 0 `@WebMvcTest`, 0 test de contrat OpenAPI, pas de JaCoCo ni PIT, RLS testée sur 13/25 tables. | Bloquante |
-| **P4 — Qualité du code** | Pas de Spotless/Checkstyle/SpotBugs dans `pom.xml`, 3 `catch (Exception)` larges, 2 méthodes > 30 lignes, 1 duplication d'écriture JSON d'erreur HTTP, 1 branche redondante TS. | Haute |
-| **P5 — Frontend navigable** | 1 seule route placeholder (`SocleAccueilComponent`), 0/64 écrans (`54 S` + `10 A`), pas de `tab-bar`/`fab`/page `404`/`Docs/NAVIGATION.md`, 84 vulnérabilités `npm audit` sur Angular 18. | Bloquante |
-| **P6 — Connexion front/back** | Pas d'`environment.ts`, pas de génération OpenAPI → TS, `sync-engine.ts` absent, aucun parcours connecté au backend, 0 E2E bout-en-bout contre Docker Compose. | Bloquante |
+| **API REST** | 109 couples méthode/chemin exposés par les contrôleurs (hors Actuator), couvrant authentification, comptes, employés, référentiels, journal, synchronisation, tiers, factures, pièces jointes, facturation récurrente, budgets, notifications, épargne, défis, tontines, rapports, exports, tableau de bord et administration. | Conforme au périmètre implémenté |
+| **Sécurité** | Spring Security sans état, JWT ES256 15 min, cookie de rafraîchissement opaque 30 j tournant (`HttpOnly`, `SameSite=Strict`, chemin `/api/v1/auth`), Argon2id, MFA TOTP obligatoire pour `ADMIN`/`SUPPORT`, mot de passe provisoire obligatoire, limitation de débit (10 req/min/IP auth, 120 req/min/utilisatrice API), journal de sécurité. | Conforme, avec écarts ci-dessous |
+| **Isolation des données** | RLS PostgreSQL forcée (`noodo.compte_id`) sur les tables métier, rôles `noodo_app`/`noodo_migration`/`noodo_admin`, contrôles de rôle côté contrôleurs et services. | Conforme |
+| **Premium** | Parcours complet côté API et interface : inscription propriétaire, consultation, demande `POST /api/v1/compte/abonnements`, file d’attente admin, décision `POST /api/v1/admin/abonnements/{id}/decision`, expiration horaire planifiée. | Fonctionnel, paiement manuel |
+| **Facturation** | Factures, brouillons, émission, règlements partiels, annulations avec contrepassation, synthèse créances/dettes, pièces jointes PDF et prestations récurrentes avec rappel manuel. | Fonctionnel, hors automatisation planifiée |
+| **Épargne et budget** | Nœuds, versements déclaratifs, défis et badges, tontines et cotisations, budgets mensuels Premium et alertes/notifications in-app. | Fonctionnel |
+| **Rapports et exports** | Résumés gratuits, détails et bilan du foyer Premium, export métier `.xlsx` ou `.csv` Premium avec filtres et disponibilité 24 h. | Fonctionnel |
+| **Frontend** | 13 routes lazy-loadées, PWA hors ligne chiffrée (IndexedDB/AES-GCM), file de synchronisation par lots, arbitrage des conflits, design system SCSS personnalisé (sans Tailwind). | Fonctionnel |
+| **Tests** | Lors des vérifications de session : `./mvnw.cmd -q test` (backend, y compris `AdminWorkflowsIT`, `IdempotenceEtOffreIT`, RLS) réussi ; Jest frontend 14 suites / 38 tests réussis ; build Angular de développement et `tsc` applicatif réussis. | Vérifié |
 
-> **Écart documentaire constaté** : le dossier (`6.2`) et `Docs/NOODO_maquettes_64_ecrans/shots/` contiennent **54 écrans utilisatrice** (`S01..S25`, `S27..S55` — **`S26` n'existe pas**) et **10 écrans admin** (`A01..A10`), soit **64 écrans** au total (et non 65).
+Les migrations Flyway `V1__init.sql` à `V5__admin_workflows.sql` sont la référence de schéma. Le fichier `Docs/V1__init.sql` reste un instantané documentaire et ne doit pas être exécuté à la place des migrations.
 
----
+## 2. Parcours Premium vérifié (le point d’entrée existe)
 
-## 2. Défauts détaillés (P2 à P6)
+Le parcours est implémenté de bout en bout :
 
-### P2 — Exploitation de Spring et architecture serveur
+1. **Inscription** : `/acces/inscription` → `POST /api/v1/auth/inscription` (`nom`, `activite`, `telephone`, `motDePasse` d’au moins 8 caractères dont un chiffre, `consentements` de type `TRAITEMENT` version `v1`). Le compte est créé `ACTIF`, offre `GRATUIT`, rôle `PROPRIETAIRE`.
+2. **Demande Premium** : `/compte` → `GET /api/v1/compte/abonnements` pour l’historique (20 dernières lignes), bouton « Demander Premium » → `POST /api/v1/compte/abonnements` avec corps `{}`. Le service `CompteWorkflowService.demanderPremium` verrouille le compte, exige le rôle `PROPRIETAIRE` et un compte `ACTIF`, refuse une offre active non échue (`409 DEJA_PREMIUM`) ou une demande déjà en attente (`409 DEMANDE_EXISTANTE`), crée un abonnement `EN_ATTENTE` à 1 000 FCFA et trace `DEMANDE_PREMIUM_CREEE`.
+3. **Traitement administrateur** : `/admin/connexion` → `POST /api/v1/admin/auth/connexion` (`telephone`, `motDePasse`, `codeMfa`). L’onglet « Premium » de `/admin` charge `GET /api/v1/admin/abonnements/en-attente` (téléphone masqué). Seul `ADMIN`, avec mot de passe définitif, appelle `POST /api/v1/admin/abonnements/{id}/decision` : `{approuver:true}` passe l’abonnement `ACTIF` pour 30 jours, met `compte.offre=PREMIUM` et trace `PREMIUM_APPROUVE` ; `{approuver:false,motif:"..."}` passe `REFUSE`, conserve `motif_refus` (obligatoire, ≤ 250 caractères, sinon `422 MOTIF_REQUIS`) et trace `PREMIUM_REFUSE`. `SUPPORT` peut consulter la file sans décider.
+4. **Expiration et anonymisation** : `PremiumLifecycleService` (`@Scheduled(cron = "0 0 * * * *")`) passe les `ACTIF` échus (`fin <= now`) à `EXPIRE`, remet `compte.offre=GRATUIT` s’il ne reste aucun abonnement actif non échu et trace `PREMIUM_EXPIRE`. Lors de l’anonymisation d’un compte, les demandes `EN_ATTENTE` deviennent `REFUSE` et les abonnements `ACTIF` deviennent `RESILIE`.
+5. **Contraintes** : un index unique partiel interdit deux demandes `EN_ATTENTE` pour un même compte. Un employé (`EMPLOYE`) reçoit un refus d’autorisation. Un refus n’interdit pas une nouvelle demande ultérieure.
 
-| # | Fichier (lignes) | Règle / bonne pratique violée | Gravité | Correctif prévu (Phase 2) |
-|---|---|---|---|---|
-| P2-1 | `noodo-api/src/main/java/bf/noodo/commun/offre/OffreGuard.java` (22–65) | Accès `JdbcTemplate` direct sans `@Transactional(readOnly = true)`, sans dépôt Spring Data ni `@Cacheable` pour `droit_offre` | Haute | Passer par dépôts JPA/Spring Data + `@Cacheable` sur les règles plateforme |
-| P2-2 | `noodo-api/src/main/java/bf/noodo/commun/audit/AuditService.java` (26–57) | Écritures d'audit couplées synchronement via `JdbcTemplate` au lieu d'événements Spring (`ApplicationEventPublisher` + `@TransactionalEventListener`) | Moyenne | Introduire événements de domaine audit/outbox + dépôt JPA `journal_audit`/`journal_securite` |
-| P2-3 | `noodo-api/src/main/java/bf/noodo/commun/idempotence/IdempotenceService.java` (35–67) | SQL brut via `JdbcTemplate` ; `IdempotencyFilter` (prévu en `6.4`) absent | Haute | Créer `CleIdempotenceRepository` + `IdempotencyFilter` (`ALG-15`) |
-| P2-4 | `noodo-api/src/main/java/bf/noodo/commun/securite/NoodoProperties.java` (7–35) | `@ConfigurationProperties` sans `@Validated` ni contraintes Bean Validation | Haute | Ajouter `@Validated`, `@NotBlank`, `@NotNull`, `@Positive` |
-| P2-5 | `noodo-api/src/main/java/bf/noodo/commun/securite/SecurityConfig.java` (44–102) | Filtres instanciés par `new` ; `UserDetailsServiceAutoConfiguration` non exclue (génère un mot de passe mémoire au démarrage) | Moyenne | Exclure `UserDetailsServiceAutoConfiguration`, extraire les helpers de sécurité |
-| P2-6 | `noodo-api/src/main/java/bf/noodo/auth/service/AuthService.java` (54–86) | `AUTH-02` non conforme : pas de cookie `noodo_refresh` (`D-08`), pas de ligne `jeton_rafraichissement`, pas de contrôle de `compte.statut` (`COMPTE_SUSPENDU`) | Bloquante | Implémenter `AUTH-01..09` complets (`jeton_rafraichissement`, rotation, famille, `compte.statut`) |
-| P2-7 | `noodo-api/src/main/java/bf/noodo/auth/service/AuthService.java` (27–28) | `ECHECS_MAX = 5` et `BLOCAGE_MINUTES = 10` codés en dur au lieu de `reglage`/propriétés | Moyenne | Lire depuis `NoodoProperties` / service `reglage` caché |
-| P2-8 | `noodo-api/src/main/java/bf/noodo/auth/api/ConnexionCmd.java` (5–8) | Validation basique `@NotBlank` sans contraintes composées (`@TelephoneBf`, `@MontantFcfa`, `@UuidV7`) | Moyenne | Créer les annotations Bean Validation personnalisées |
-| P2-9 | `noodo-api/src/main/resources/application.yml` (39–43) | OpenAPI minimaliste (`"OpenAPI definition"`, `"v0"`), sans `SecurityScheme` Bearer JWT ni métadonnées | Haute | Configurer `OpenApiConfig` aligné sur la partie 8 |
-| P2-10 | `noodo-api/src/main/java/bf/noodo/` | 13 modules métier absents (`compte`, `referentiel`, `journal`, `tiers`, `facturation`, `budget`, `epargne`, `rapport`, `synchro`, `notification`, `admin`, `paiement`) ; pas de `@Scheduled` + `pg_try_advisory_lock` | Bloquante | Implémenter les modules prioritaires (auth, compte, referentiel, journal, synchro, etc.) |
-| P2-11 | `noodo-api/src/main/resources/` | `application-recette.yml` absent (`10.1`) | Basse | Ajouter `application-recette.yml` |
+Il n’existe en revanche **aucun endpoint de paiement Premium** : le règlement est hors application, vérifié manuellement par l’administrateur, sans rattachement d’une preuve de paiement dans NOODO.
 
-### P3 — Exceptions et tests
+## 3. Écarts et limites connus à arbitrer
 
-| # | Fichier (lignes) | Règle / bonne pratique violée | Gravité | Correctif prévu (Phase 2) |
-|---|---|---|---|---|
-| P3-1 | `noodo-api/src/main/java/bf/noodo/commun/erreur/ApiException.java` (1–50) | Pas de hiérarchie `NoodoException` (`RegleMetierException`, `PremiumRequisException`, `IntrouvableException`, `ConflitException`, `NonAuthentifieException`) | Haute | Introduire la hiérarchie `NoodoException` |
-| P3-2 | `noodo-api/src/main/java/bf/noodo/commun/erreur/ApiExceptionHandler.java` (1–146) | Gestionnaires manquants : `OptimisticLockingFailureException` (`409`), `HttpRequestMethodNotSupportedException` (`405`), `MissingRequestHeaderException` (`400`), `AuthenticationException` (`401`) | Haute | Compléter `@RestControllerAdvice` et tester chaque cas |
-| P3-3 | `noodo-api/src/test/java/` | Aucun test `@WebMvcTest` sur les contrôleurs ; aucun test unitaire sur `AuthService`, `JwtService`, `RateLimitFilter`, `AuditService`, `OffreGuard`, `IdempotenceService` | Bloquante | Ajouter tests unitaires Mockito/AssertJ + `@WebMvcTest` |
-| P3-4 | `noodo-api/src/test/java/bf/noodo/rls/DatabaseRlsAndTriggersIT.java` (66–70) | 12 tables RLS + `unite` vérifiées sur les 25 tables protégées par RLS dans `V1__init.sql` ; pas de test de concurrence `reglement` simultané ni d'idempotence `operation` | Haute | Couvrir les 25 tables RLS + concurrence `FOR UPDATE` |
-| P3-5 | `noodo-api/src/test/java/` | Absence de fabriques de données (`TestDataFactory`), de tests de contrat OpenAPI | Moyenne | Ajouter `TestDataFactory` et vérification de contrat OpenAPI |
-| P3-6 | `noodo-api/pom.xml` | **JaCoCo** (seuil ≥ 85 % lignes services) et **PIT** (tests de mutation sur règles financières) absents | Haute | Configurer `jacoco-maven-plugin` et `pitest-maven` |
+| # | Écart constaté | Impact | Traitement documentaire |
+|---|---|---|---|
+| 1 | **Paiement Premium manuel uniquement** : pas de module de paiement actif, pas de webhook (`noodo.paiements.actif=false` → `403 FONCTIONNALITE_INACTIVE`), pas de renouvellement automatique, de prorata, de taxes, de commissions ni de remboursement. La table `paiement` existe mais aucun service/contrôleur ne l’exploite. | Fonctionnel / produit | Cahier F17, F17.1 et tableaux adaptés ; à confirmer avec la cliente pour une V2. |
+| 2 | **Fin de Premium non automatisée sur les éléments existants** : la tâche d’expiration remet l’offre à `GRATUIT`, mais ne passe pas les Nœuds/tontines/défis excédentaires en `SUSPENDU_OFFRE` (les contrôles existent dans les services mais aucun code ne pose ce statut). Les éléments déjà créés restent accessibles ; les fonctions Premium (budgets, détails, exports) sont bloquées et les nouvelles créations au-delà des quotas gratuits sont refusées. La sélection des éléments à conserver et le passage en lecture seule ne sont pas implémentés. | Fonctionnel | EX-20, F17, règles générales et AUDIT alignés sur le comportement réel. |
+| 3 | **Facturation récurrente sans tâche planifiée** : seul le rappel manuel `POST /api/v1/abonnements-metier/{id}/rappel` crée une notification ; aucune facture ni notification automatique n’est générée à la date prévue. Les réglages `heure_rapport`, `rapport_actif` et `alertes_retard_actives` sont enregistrés mais aucun job ne les utilise. La seule tâche `@Scheduled` du code est l’expiration Premium. | Fonctionnel | F19, EX-14, table 5 et table 7 adaptés. |
+| 4 | **Pièces jointes limitées au PDF** : le service impose `application/pdf`, la signature `%PDF-`, 3 Mio maximum (`3145728` octets) et 3 pièces par facture. Le DDL de `piece_jointe` autorise encore JPEG/PNG et 5 Mo, mais le service est plus strict. Le stockage actuel est un système de fichiers local protégé par compte et UUID (`./data/noodo-fichiers`, chemin contre traversée) avec référence `cle_s3` en base ; S3 chiffré reste la cible de production. | Technique / documentaire | F08, EX-13, table 7, utilisation et AUDIT alignés. |
+| 5 | **Export de données personnelles refusé** : `AdminService.traiterDemandeDonnees` refuse les demandes `EXPORT` (`statut=REFUSEE`, motif « EX-31 ») et n’anonymise que les demandes `SUPPRESSION` (historique financier conservé). | Produit / RGPD | P94, P187, EX-25, EX-31, tableaux et AUDIT alignés ; gap produit à arbitrer. |
+| 6 | **Réinitialisation de mot de passe libre absente** : `/api/v1/auth/mot-de-passe/reinitialiser` est déclaré public dans `SecurityConfig` mais aucun contrôleur ne l’implémente, alors que la table `reinitialisation_mdp` et le réglage `auth.code_mdp_minutes` existent. Le parcours réel est : mot de passe provisoire généré par `ADMIN` (`POST /api/v1/admin/comptes/{id}/reinitialisation-mot-de-passe`, réponse `Cache-Control: no-store`) ou changement pour une session connectée (`PUT /api/v1/auth/mot-de-passe`, 12–128 caractères, invalidation des sessions). La route `/acces/mot-de-passe` sert au remplacement du mot de passe provisoire, pas à un « mot de passe oublié ». | Sécurité / UX | NAVIGATION et AUDIT ; fonctionnalité à implémenter si le mot de passe oublié est requis. |
+| 7 | **Plafond de session admin 8 h non effectif** : la propriété `noodo.jwt.admin-max: PT8H` ne s’applique qu’au jeton d’accès, déjà limité à 15 min. Le cookie de rafraîchissement admin reste émis pour 30 jours et utilise le même endpoint `/api/v1/auth/rafraichir` que les comptes métier. | Sécurité | Écart signalé ; à corriger par un TTL de rafraîchissement admin dédié si exigé. |
+| 8 | **Rôles réels** : `PROPRIETAIRE`, `EMPLOYE`, `ADMIN`, `SUPPORT`. Il n’existe pas de compte distinct « administrateur métier » et « super administrateur » : `ADMIN` cumule les pouvoirs d’administration, `SUPPORT` consulte la console et peut suspendre un compte, sans modification des réglages/référentiels, réinitialisation, traitement RGPD ou décision Premium. | Organisationnel | Tableau des rôles, EX-26, EX-27, NAVIGATION et diagrammes adaptés. |
+| 9 | **Documentation technique antérieure** : TailwindCSS n’est pas utilisé (SCSS personnalisé) ; Vercel n’est pas l’hébergement implémenté (Docker Compose local : PostgreSQL 16, API 8088, nginx 4200) ; la cible cloud reste à confirmer. | Documentaire | Cahier (tables 3 et 7), AUDIT et NAVIGATION mis à jour. |
+| 10 | **Limites de vérification** : l’audit des specs TypeScript frontend conserve des erreurs préexistantes hors application (`tsc` applicatif OK) ; la couverture E2E Playwright se limite au smoke test de coque ; la présentation PPTX a été réalignée dans ce lot, mais les maquettes `NOODO_maquettes_64_ecrans/` n’ont pas été réalignées. | Qualité / documentation | Présentation et diagrammes draw.io livrés ; maquettes à traiter lors d’une passe dédiée. |
 
-### P4 — Qualité du code et outillage
+## 4. Adaptation du dossier `Docs/`
 
-| # | Fichier (lignes) | Défaut constaté | Gravité | Correctif prévu |
-|---|---|---|---|---|
-| P4-1 | `noodo-api/pom.xml` | Absence de **Spotless**, **Checkstyle** et **SpotBugs** | Haute | Configurer les plugins Maven bloquants au build |
-| P4-2 | `noodo-api/src/main/java/bf/noodo/commun/securite/JwtService.java` (93, 103, 116) | 3 `catch (Exception e)` trop larges | Moyenne | Attraper les exceptions précises (`GeneralSecurityException`, `SdkException`) |
-| P4-3 | `noodo-api/src/main/java/bf/noodo/commun/securite/SecurityConfig.java` (122–129) & `RateLimitFilter.java` (56–62) | **Duplication** de l'écriture JSON `ErreurApi` dans `HttpServletResponse` | Moyenne | Extraire un composant unique `HttpErrorWriter` |
-| P4-4 | `noodo-api/src/main/java/bf/noodo/commun/securite/SecurityConfig.java` (44–102) | Méthode `securityFilterChain` de **59 lignes** (> 30 lignes) | Basse | Découper en méthodes privées dédiées |
-| P4-5 | `noodo-api/src/main/java/bf/noodo/commun/idempotence/IdempotenceService.java` (35–67) | Méthode `executer` de **33 lignes** (> 30 lignes) | Basse | Extraire la recherche/sauvegarde de clé |
-| P4-6 | `noodo-web/src/app/core/ui/money-input/money-input.component.ts` (49–53) | Branches `if` / `else if` redondantes émettant la même valeur | Basse | Simplifier la condition |
-| P4-7 | `noodo-api/src/main/java/bf/noodo/commun/erreur/CodeErreur.java` (10) | `CORPS_INVALIDE` absent du catalogue `8.4` (`VALIDATION` 400 utilisé pour JSON invalide) | Basse | Aligner sur `8.4` |
-| P4-8 | `noodo-api/src/main/java/` | Javadoc absente sur plusieurs méthodes publiques (`AuthController`, `JwtService`, `OffreGuard`, `IdempotenceService`, `AuditService`) | Basse | Ajouter la Javadoc sur toutes les API publiques |
-
-**Classes > 300 lignes** :
-- Aucune classe Java > 300 lignes (`ApiExceptionHandler.java` est la plus grande avec `146` lignes).
-- Frontend : `noodo-web/src/app/shared/models/dto.ts` (`339` lignes — types alignés `16.2`, justifié), `noodo-web/src/styles.scss` (`835` lignes — feuille de référence `4.4`, justifié).
-- SQL : `noodo-api/src/main/resources/db/migration/V1__init.sql` (`672` lignes — source de vérité figée).
-
-### P5 — Frontend non défini et non navigable
-
-| # | Fichier (lignes) | Défaut constaté | Gravité | Correctif prévu (Phase 3) |
-|---|---|---|---|---|
-| P5-1 | `noodo-web/src/app/app.routes.ts` (1–10) | 1 seule route (`''`), aucune route paresseuse des écrans `S01..S55`/`A01..A10`, aucun guard branché, pas de page `404` | Bloquante | Déclarer les 64 routes + page 404 + guards (`authGuard`, `roleGuard`, `premiumGuard`) |
-| P5-2 | `noodo-web/src/app/core/ui/` | Composants manquants : `tab-bar`, `fab`, `tile`, `donut`, `bars`, `sparkline`, `nodec-card`, `hero-card` (`4.4`) | Haute | Compléter les composants design system dans `shared/` (ou réexporter depuis `core/ui/`) |
-| P5-3 | `Docs/NAVIGATION.md` | Plan de navigation route → écran → guard → API absent | Moyenne | Produire `Docs/NAVIGATION.md` |
-| P5-4 | `noodo-web/package.json` | `npm audit --audit-level=high` : **84 vulnérabilités** (`7 low, 53 moderate, 21 high, 3 critical`) sur Angular `18.2.13` (`1.3`) | Haute | Décision utilisateur requise : monter de version majeure ou adapter le seuil CI |
-
-### P6 — Frontend non connecté au backend
-
-| # | Fichier (lignes) | Défaut constaté | Gravité | Correctif prévu (Phase 3) |
-|---|---|---|---|---|
-| P6-1 | `noodo-web/src/app/core/http/api.ts` (8) | URL `/api/v1` codée en dur, absence de `src/environments/environment.ts` | Moyenne | Ajouter `environment.ts` / `environment.development.ts` |
-| P6-2 | `noodo-web/src/app/shared/models/dto.ts` | Types maintenus à la main, aucune génération/vérification depuis `openapi.json` | Haute | Script de génération OpenAPI → TS + check CI |
-| P6-3 | `noodo-web/src/app/core/offline/` | Résolu dans le lot `B-SYNC-01` : moteur de synchro, file chiffrée, reprises progressives et arbitrage explicite des conflits | Résolu | Lots ≤ 50, clé d’idempotence stable et contrôle de version serveur |
-| P6-4 | `noodo-web/e2e/socle.spec.ts` | Smoke test de la coque uniquement ; aucun scénario E2E contre le backend réel | Bloquante | Écrire le parcours E2E complet (inscription → connexion → dépense → liste → correction → hors-ligne/synchro → déconnexion) |
-
----
-
-## 3. Couverture des 109 endpoints (`8.3`)
-
-| Module | Total | Implémentés | Non conformes | Manquants | Détail |
-|---|---:|---:|---:|---:|---|
-| `AUTH` (`AUTH-01..09`) | 9 | 1 | 1 (`AUTH-02`) | 8 | `AUTH-02` sans cookie `noodo_refresh` ni contrôle `compte.statut` ; `AUTH-01,03..09` manquants |
-| `PRO` (`PRO-01..04`) | 4 | 0 | 0 | 4 | Manquants |
-| `CAT` (`CAT-01..06`) | 6 | 0 | 0 | 6 | Manquants |
-| `OP` (`OP-01..08`) | 8 | 0 | 0 | 8 | Manquants |
-| `TI` (`TI-01..05`) | 5 | 0 | 0 | 5 | Manquants |
-| `FA` (`FA-01..10`) | 10 | 0 | 0 | 10 | Manquants |
-| `AM` (`AM-01..04`) | 4 | 0 | 0 | 4 | Manquants |
-| `BU` (`BU-01..04`) | 4 | 0 | 0 | 4 | Manquants |
-| `NO` (`NO-01..06`) | 6 | 0 | 0 | 6 | Manquants |
-| `TO` (`TO-01..05`) | 5 | 0 | 0 | 5 | Manquants |
-| `DE` (`DE-01..03`) | 3 | 0 | 0 | 3 | Manquants |
-| `DB` (`DB-01..03`) | 3 | 0 | 0 | 3 | Manquants |
-| `EX` (`EX-01..02`) | 2 | 0 | 0 | 2 | Manquants |
-| `NT` (`NT-01..04`) | 4 | 0 | 0 | 4 | Manquants |
-| `SY` (`SY-01..03`) | 3 | 0 | 0 | 3 | Manquants |
-| `EM` (`EM-01..04`) | 4 | 0 | 0 | 4 | Manquants |
-| `PR` (`PR-01..02`) | 2 | 0 | 0 | 2 | Manquants |
-| `DO` (`DO-01..03`) | 3 | 0 | 0 | 3 | Manquants |
-| `AD` (`AD-01..22`) | 22 | 0 | 0 | 22 | Manquants |
-| `PA` (`PA-01..02`) | 2 | 0 | 0 | 2 | Manquants (inactifs V1 : `501`) |
-| **TOTAL** | **109** | **1** | **1** | **108** | **0,9 % implémentés** |
-
----
-
-## 4. Couverture des écrans (`6.2` & maquettes)
-
-| Groupe | Écrans du dossier | Existants | Manquants | Note |
-|---|---|---:|---:|---|
-| Accès (`S01..S08`) | 8 | 0 | 8 | Seul placeholder `/` (`SocleAccueilComponent`) présent |
-| Accueil (`S09..S11`) | 3 | 0 | 3 | Manquants |
-| Opérations (`S12..S18`) | 7 | 0 | 7 | Manquants |
-| Tiers & Factures (`S19..S25`, `S51`) | 8 | 0 | 8 | `S26` n'existe pas dans le dossier ni les maquettes |
-| Budgets & Rapports (`S27..S30`, `S40..S41`) | 6 | 0 | 6 | Manquants |
-| Épargne (`S31..S39`) | 9 | 0 | 9 | Manquants |
-| Synchronisation (`S42..S43`) | 2 | 0 | 2 | Manquants |
-| Compte & Plus (`S44..S50`, `S52..S55`) | 11 | 0 | 11 | Manquants |
-| Administration (`A01..A10`) | 10 | 0 | 10 | Manquants |
-| **TOTAL** | **64** | **0** | **64** | **0 % implémentés** |
-
----
-
-## 5. Couverture des tests par module
-
-| Module | Unitaires | `@WebMvcTest` | Intégration (Testcontainers) | E2E Playwright |
-|---|---:|---:|---:|---:|
-| `commun` | 4 (`HorlogeMetier`, `ApiExceptionHandler`) | 0 | 7 (`SecuritySocleIT`, `IdempotenceEtOffreIT`) | — |
-| `rls` / base `V1__init.sql` | — | — | 2 (`DatabaseRlsAndTriggersIT`) | — |
-| `auth` | 0 | 0 | 0 | 0 |
-| Tous les autres modules métier (12) | 0 | 0 | 0 | 0 |
-| `noodo-web` | 13 tests Jest (`format`, `crypto`, `errorInterceptor`, 5 composants UI) | — | — | 1 smoke (`socle.spec.ts`) |
-
----
-
-## 6. Écarts avec le dossier à arbitrer avant Phase 2 / Phase 3
-
-1. **Angular 18 (`1.3`) vs `npm audit --audit-level=high` (`10.5`)** : 21 vulnérabilités `high` et 3 `critical` remontées sur `@angular/*@18.2.x` (correctif indiqué par npm : passage majeur vers Angular 22). Faut-il conserver Angular 18 (et adapter le seuil CI) ou monter de version majeure ?
-2. **Nombre d'écrans** : confirmation que le périmètre cible est bien les **64 écrans** présents dans `6.2` et `Docs/NOODO_maquettes_64_ecrans/shots/` (`S01..S25`, `S27..S55`, `A01..A10`, sans `S26`).
-3. **Emplacement design system** : `6.1` place les composants UI dans `core/ui/` (actuel), tandis que la consigne Phase 3 mentionne `shared/`. Faut-il déplacer vers `shared/ui/` ou conserver `core/ui/` ?
-4. **Code d'erreur `CORPS_INVALIDE`** : non présent dans `8.4` (utiliser `VALIDATION` en `400` pour JSON invalide).
+- `Cahier_des_Charges_NOODO_v3.docx` et `Cahier des Charges - NOODO.pdf` : mise à jour des exigences (rôles, Argon2id, sessions JWT/cookie, MFA, limitation de débit, pièces jointes PDF, rappels manuels, fin de Premium, export XLSX/CSV, RGPD, stack Docker/SCSS/stockage) et ajout de la section **F17.1 – Entrées et parcours de souscription Premium** avec tableau des endpoints.
+- `NAVIGATION.md` : cartographie route → API actualisée, parcours Premium détaillé, comportements transverses et limites.
+- `CCL01_Modele_Backlog_User_Stories.xlsx` : backlog adapté aux rôles NOODO (`Propriétaire`, `Employé`, `Administrateur`, `Support`) avec 63 user stories (26 / 9 / 19 / 9), paramètres DoR, critères DoD, priorités MoSCoW, statut et formules de complétude ; le parcours Premium (demande, suivi, approbation, refus, expiration) et les 5 écarts « À faire » y figurent.
+- `NOODO_Cas_utilisation_acteurs_UML.drawio` / `NOODO_Cas_utilisation_corrige.pdf` : diagramme reconstruit avec les 4 rôles réels, l’acteur système (tâche horaire Premium), les 37 cas d’utilisation et les restrictions Employé/Support.
+- `NOODO_Diagrammes_sequence_UML.drawio` / `NOODO_Diagrammes_sequence_corriges.pdf` : 9 pages conservées ; page 08 Premium réécrite avec inscription, `POST /compte/abonnements`, file d’attente, décision ADMIN, expiration horaire et limites V1 ; pages Inscription, Correction, Règlement, Budget et Rapports alignées (contrepassation sans suppression, règlements propriétaire, XLSX/CSV).
+- `NOODO_Diagramme_classes_UML.drawio` / `NOODO_Diagramme_classes_corrige.pdf` : nouveau diagramme de classes en 8 pages (vue d’ensemble + domaines) reprenant les tables, colonnes, contraintes, énumérations et vues des migrations `V1..V5`.
+- `NOODO_Presentation1.pptx` : réaligné avec 26 diapositives, les rôles réels (`PROPRIETAIRE`, `EMPLOYE`, `ADMIN`, `SUPPORT`), le parcours Premium complet (endpoints, décision, expiration) et la stack Angular 18 / Spring Boot 3.3.7 / Java 21 / PostgreSQL 16 ; les maquettes `NOODO_maquettes_64_ecrans/` restent non réalignées (4 décembre 2026).
+- `NOODO_Presentation_Animee.pptx` : support de soutenance animé en 18 diapositives, avec transitions avancées, 469 animations d’objets, notes de l’orateur, sommaire interactif lié aux sections, graphique natif modifiable et identité visuelle NOODO ; le fichier original `NOODO_Presentation1.pptx` est conservé intact.

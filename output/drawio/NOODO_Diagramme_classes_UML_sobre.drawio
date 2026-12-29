@@ -1,0 +1,358 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-29T12:00:00.000Z" agent="Qoder" version="24.0.0" type="device">
+  <diagram id="class0" name="Vue d'ensemble">
+    <mxGraphModel dx="1400" dy="552" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="552" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;Comptes, sécurité &amp;amp; Premium&lt;/b&gt;&lt;br&gt;compte (1) ── utilisateur (N)&lt;br&gt;compte (1) ── consentement (N)&lt;br&gt;compte (1) ── abonnement (N)&lt;br&gt;utilisateur (1) ── jeton_rafraichissement (N)&lt;br&gt;utilisateur (1) ── reinitialisation_mdp (N)&lt;br&gt;droit_offre : GRATUIT / PREMIUM&lt;br&gt;Toutes les tables métier : compte_id + RLS forcée" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;fontColor=#000000;fontSize=11.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;Trésorerie &amp;amp; facturation&lt;/b&gt;&lt;br&gt;operation (N) ── categorie (1)&lt;br&gt;operation (N) ── tiers (0..1)&lt;br&gt;operation (N) ── utilisateur (saisi_par)&lt;br&gt;operation (1) ── operation_historique (N)&lt;br&gt;facture (N) ── tiers (1)&lt;br&gt;facture (1) ── reglement (N)&lt;br&gt;facture (1) ── piece_jointe (N)&lt;br&gt;reglement (N) ── operation (1)&lt;br&gt;abonnement_metier (N) ── tiers (1)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;fontColor=#000000;fontSize=11.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;Budget, épargne &amp;amp; notifications&lt;/b&gt;&lt;br&gt;budget (N) ── categorie (1)&lt;br&gt;budget (1) ── alerte (N)&lt;br&gt;noeud (1) ── versement (N)&lt;br&gt;versement (N) ── operation (0..1)&lt;br&gt;tontine (1) ── cotisation (N)&lt;br&gt;cotisation (N) ── operation (1)&lt;br&gt;defi : objectif hebdomadaire&lt;br&gt;notification : alerte in-app" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;fontColor=#000000;fontSize=11.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Administration, audit &amp;amp; technique&lt;/b&gt;&lt;br&gt;reglage (PK cle) + parametre_version (N)&lt;br&gt;journal_audit / journal_securite (append-only)&lt;br&gt;demande_donnees : EXPORT refusé / SUPPRESSION anonymisée&lt;br&gt;export_demande : XLSX / CSV, période &amp;lt;= 366 j&lt;br&gt;lot_synchro + cle_idempotence_requete&lt;br&gt;outbox + evenement_prestataire (intégrations futures)&lt;br&gt;paiement : structure présente, inactive en V1&lt;br&gt;sequence_facture : numérotation par compte/année" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1;fontColor=#000000;fontSize=11.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="242" width="415" height="166" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class1" name="Comptes et Premium">
+    <mxGraphModel dx="1400" dy="674" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="674" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;compte&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;type : UTILISATRICE | SYSTEME&lt;br&gt;nom_commerce, activite&lt;br&gt;offre : GRATUIT | PREMIUM (def. GRATUIT)&lt;br&gt;statut : ACTIF | SUSPENDU |&lt;br&gt;  SUPPRESSION_DEMANDEE | ANONYMISE&lt;br&gt;fuseau (Africa/Ouagadougou), cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;utilisateur&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NULL (NULL si ADMIN/SUPPORT)&lt;br&gt;role : PROPRIETAIRE | EMPLOYE | ADMIN | SUPPORT&lt;br&gt;nom, telephone UNIQUE (+226 + 8 chiffres)&lt;br&gt;email citext UNIQUE, mdp_hash (Argon2id)&lt;br&gt;mfa_secret, mfa_actif, mdp_provisoire, actif&lt;br&gt;echecs_consecutifs, bloque_jusqua&lt;br&gt;derniere_connexion, cree_le, session_version (V5)&lt;br&gt;CHECK role/compte : admin sans compte, métier avec" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;consentement&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK utilisateur_id uuid NOT NULL&lt;br&gt;type : TRAITEMENT | MESSAGES&lt;br&gt;accepte boolean, version_texte&lt;br&gt;donne_le timestamptz" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;jeton_rafraichissement&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK utilisateur_id uuid NOT NULL&lt;br&gt;famille_id uuid, hash UNIQUE&lt;br&gt;appareil, ip inet&lt;br&gt;expire_le, revoque_le, remplace_par uuid&lt;br&gt;cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="226" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;reinitialisation_mdp&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK utilisateur_id uuid NOT NULL&lt;br&gt;code_hash, expire_le, utilise_le, essais&lt;br&gt;FK genere_par -&amp;gt; utilisateur(id)&lt;br&gt;cree_le&lt;br&gt;Note : table prête, endpoint public absent en V1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="242" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;abonnement&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;statut : EN_ATTENTE | ACTIF | EXPIRE |&lt;br&gt;  RESILIE | REFUSE&lt;br&gt;debut, fin timestamptz&lt;br&gt;FK valide_par -&amp;gt; utilisateur(id) (ADMIN)&lt;br&gt;motif_refus, prix_fcfa int DEFAULT 1000, cree_le&lt;br&gt;UNIQUE partiel : 1 seul EN_ATTENTE par compte" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="274" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;reglage_compte&lt;/b&gt;&lt;br&gt;PK/FK compte_id uuid&lt;br&gt;heure_rapport time DEFAULT '19:00'&lt;br&gt;rapport_actif boolean DEFAULT true&lt;br&gt;seuil_budget_defaut int 50..99 (80)&lt;br&gt;alertes_retard_actives boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="380" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;droit_offre&lt;/b&gt;&lt;br&gt;PK (offre, ressource)&lt;br&gt;offre : GRATUIT | PREMIUM&lt;br&gt;ressource : NOEUD, TONTINE, DEFI_SEMAINE,&lt;br&gt;  TACHE, EXPORT_EXCEL, EMPLOYE,&lt;br&gt;  BUDGET_PLAFOND, RAPPORT_DETAILLE&lt;br&gt;limite int NULL = illimité" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="396" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c1" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c1" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c1" target="c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel6" value="0..1,N (valide_par)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c1" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel7" value="1,1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class2" name="Trésorerie">
+    <mxGraphModel dx="1400" dy="594" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="594" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;categorie&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;nom (2..60), type : RECETTE | DEPENSE&lt;br&gt;systeme boolean, active boolean, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;unite&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NULL (NULL = unité globale)&lt;br&gt;libelle text, active boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;tiers&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;type : CLIENT | FOURNISSEUR&lt;br&gt;nom (2..80), telephone, adresse&lt;br&gt;archive boolean, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;operation&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;type : RECETTE | DEPENSE | VERSEMENT_NOEUD&lt;br&gt;montant bigint &amp;gt; 0 (DDL &amp;lt;= 100 000 000 ; API &amp;lt;= 2 000 000)&lt;br&gt;FK categorie_id uuid (NULL si VERSEMENT_NOEUD)&lt;br&gt;moyen : ESPECES | MOBILE_MONEY | AUTRE&lt;br&gt;date_operation date, libelle (&amp;lt;= 80)&lt;br&gt;FK tiers_id uuid, quantite int, FK unite_id uuid&lt;br&gt;statut : CONFIRMEE | ANNULEE&lt;br&gt;est_annulation bool, FK annulation_de_id / corrige_de_id -&amp;gt; operation&lt;br&gt;motif text, FK saisi_par -&amp;gt; utilisateur(id)&lt;br&gt;origine : MOBILE | WEB | REGLEMENT | JOB | SYSTEME&lt;br&gt;destination : ACTIVITE | FOYER (V2)&lt;br&gt;version int, cree_le, recu_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="178" width="415" height="262" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;operation_historique&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK operation_id uuid NOT NULL&lt;br&gt;evenement : CREEE | ANNULEE | CORRIGEE | CONFLIT_RESOLU&lt;br&gt;FK acteur_id -&amp;gt; utilisateur(id)&lt;br&gt;details jsonb, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="194" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;v_operation_effective (vue)&lt;/b&gt;&lt;br&gt;SELECT * FROM operation&lt;br&gt;WHERE statut = 'CONFIRMEE'&lt;br&gt;  AND NOT est_annulation&lt;br&gt;  AND type IN ('RECETTE','DEPENSE')&lt;br&gt;Base des rapports et budgets" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="210" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;v_resultat_mensuel (vue)&lt;/b&gt;&lt;br&gt;compte_id uuid, periode char(7) YYYY-MM&lt;br&gt;recettes bigint, depenses bigint&lt;br&gt;resultat = recettes - depenses&lt;br&gt;Calcul sur v_operation_effective" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="348" width="415" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut, fuseau&lt;br&gt;compte_id sur toutes les tables métier" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="348" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N (compte_id)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="0..1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c2" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" value="0..1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c1" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c3" target="c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" value="0..1,N (contrepassation)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c3" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class3" name="Facturation">
+    <mxGraphModel dx="1400" dy="732" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="732" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;facture&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;sens : VENTE | ACHAT&lt;br&gt;numero text, FK tiers_id uuid NOT NULL&lt;br&gt;date_emission, date_echeance (&amp;gt;= emission)&lt;br&gt;total bigint &amp;gt; 0, lignes jsonb NOT NULL&lt;br&gt;brouillon boolean, annulee boolean&lt;br&gt;FK cree_par -&amp;gt; utilisateur(id), cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;piece_jointe&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK operation_id uuid NULL, FK facture_id uuid NULL&lt;br&gt;CHECK XOR : une seule cible (opération ou facture)&lt;br&gt;cle_s3 text, type_mime (DDL : jpeg/png/pdf)&lt;br&gt;taille_octets (DDL &amp;lt;= 5 Mo ; service PDF &amp;lt;= 3 Mo, 3 max)&lt;br&gt;cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;reglement&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK facture_id uuid NOT NULL&lt;br&gt;montant bigint &amp;gt; 0, moyen (ESPECES/MOBILE_MONEY/AUTRE)&lt;br&gt;date_reglement date&lt;br&gt;FK operation_id uuid NOT NULL (opération liée)&lt;br&gt;annule boolean, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;abonnement_metier&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK tiers_id uuid NOT NULL&lt;br&gt;prestation (2..80), montant bigint &amp;gt; 0&lt;br&gt;date_debut, jour_facturation 1..28&lt;br&gt;statut : ACTIF | PAUSE | TERMINE&lt;br&gt;dernier_rappel date, cree_le&lt;br&gt;Rappel manuel uniquement en V1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="242" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;sequence_facture&lt;/b&gt;&lt;br&gt;PK (compte_id, annee)&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;dernier int DEFAULT 0&lt;br&gt;Numérotation séquentielle des factures" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="242" width="415" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;paiement (inactif en V1)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK facture_id uuid NULL&lt;br&gt;montant bigint &amp;gt; 0&lt;br&gt;statut : DECLARE | INITIE | EN_ATTENTE | PAYE | ECHOUE&lt;br&gt;reference_externe UNIQUE, cree_le&lt;br&gt;Aucun service/contrôleur actif ; webhooks 403" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="258" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;v_facture_etat (vue)&lt;/b&gt;&lt;br&gt;id, compte_id, sens, numero, tiers_id, total&lt;br&gt;regle = somme des règlements actifs&lt;br&gt;reste = total - regle&lt;br&gt;etat : ANNULEE | BROUILLON | SOLDEE |&lt;br&gt;  EN_RETARD | PARTIELLEMENT_PAYEE | A_PAYER" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="364" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="428" width="415" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="&lt;b&gt;operation (réf. page 02)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;compte_id, type, montant&lt;br&gt;statut, est_annulation" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="428" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;tiers (réf. page 02)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;compte_id, type, nom&lt;br&gt;archive" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="502" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="0..1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c8" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c8" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c9" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" value="0..1,N (inactif)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel6" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class4" name="Budget">
+    <mxGraphModel dx="1400" dy="488" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="488" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;budget&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK categorie_id uuid NOT NULL&lt;br&gt;periode char(7) YYYY-MM&lt;br&gt;plafond bigint &amp;gt; 0&lt;br&gt;seuil_pct int 50..99 (défaut 80)&lt;br&gt;cree_le&lt;br&gt;Réservé à l’offre Premium (BUDGET_PLAFOND)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;alerte&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK budget_id uuid NOT NULL ON DELETE CASCADE&lt;br&gt;seuil : SEUIL | 100&lt;br&gt;emise_le timestamptz&lt;br&gt;Créée à la confirmation d’une opération" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;notification&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;type : BUDGET_SEUIL | BUDGET_100 | FACTURE_RETARD&lt;br&gt;  | DEFI | RAPPORT_SOIR | PREMIUM | SYSTEME&lt;br&gt;titre, corps, cible&lt;br&gt;lue_le timestamptz, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;v_budget_consommation (vue)&lt;/b&gt;&lt;br&gt;id, compte_id, categorie_id, periode&lt;br&gt;plafond, seuil_pct&lt;br&gt;consomme = somme des dépenses effectives&lt;br&gt;pct = consomme * 100 / plafond (arrondi 1 déc.)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="226" width="415" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="226" width="415" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;categorie (réf. page 02)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;compte_id, nom, type&lt;br&gt;active" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="258" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c5" target="c0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c4" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class5" name="Épargne">
+    <mxGraphModel dx="1400" dy="674" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="674" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;noeud&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;nom (2..60), cible bigint &amp;gt; 0&lt;br&gt;date_cible date&lt;br&gt;statut : EN_COURS | ATTEINT | CLOS |&lt;br&gt;  SUSPENDU_OFFRE&lt;br&gt;cree_le&lt;br&gt;Quota gratuit : 2 EN_COURS" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;versement&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK noeud_id uuid NOT NULL&lt;br&gt;montant bigint &amp;gt; 0, moyen (ESPECES/MM/AUTRE)&lt;br&gt;date_versement date&lt;br&gt;FK operation_id uuid NULL&lt;br&gt;cree_le&lt;br&gt;Déclaratif : hors journal de trésorerie" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;v_noeud_progression (vue)&lt;/b&gt;&lt;br&gt;id, compte_id, nom, cible&lt;br&gt;epargne = somme des versements&lt;br&gt;pct = min(100, arrondi(epargne*100/cible))" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;defi&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;type : VENTES_MIN | DEPENSES_MAX&lt;br&gt;cible bigint &amp;gt; 0, realise bigint&lt;br&gt;semaine_debut date (lundi)&lt;br&gt;statut : ACTIF | ATTEINT | NON_ATTEINT | ANNULE&lt;br&gt;cree_le&lt;br&gt;Quota gratuit : 1 ACTIF" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="178" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;tontine&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;nom, montant_cotisation bigint &amp;gt; 0&lt;br&gt;frequence : HEBDOMADAIRE | MENSUELLE&lt;br&gt;nb_membres 2..50, mon_rang 1..nb_membres&lt;br&gt;date_debut date&lt;br&gt;statut : ACTIVE | TERMINEE | SUSPENDUE_OFFRE&lt;br&gt;cree_le ; quota gratuit : 1 ACTIVE" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="258" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;cotisation&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;FK tontine_id uuid NOT NULL&lt;br&gt;tour int &amp;gt;= 1&lt;br&gt;sens : VERSEE | RECUE&lt;br&gt;montant bigint &amp;gt; 0, moyen&lt;br&gt;FK operation_id uuid NOT NULL&lt;br&gt;cree_le&lt;br&gt;Une cotisation génère une opération (RECETTE/DEPENSE)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="258" width="415" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="364" width="415" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;operation (réf. page 02)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;compte_id, type, montant&lt;br&gt;statut, est_annulation" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="444" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c0" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="0..1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c4" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c6" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class6" name="Administration">
+    <mxGraphModel dx="1400" dy="610" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="610" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;categorie_modele&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;nom text&lt;br&gt;type : RECETTE | DEPENSE&lt;br&gt;type_activite : VENTE | SERVICE | AUTRE | TOUS&lt;br&gt;active boolean&lt;br&gt;RLS forcée ; versionné via parametre_version" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;reglage&lt;/b&gt;&lt;br&gt;PK cle text&lt;br&gt;valeur text NOT NULL&lt;br&gt;description&lt;br&gt;modifie_le timestamptz&lt;br&gt;FK modifie_par -&amp;gt; utilisateur(id)&lt;br&gt;Ex. premium.prix, auth.echecs_max, export.validite_heures" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;parametre_version&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;entite : REGLAGE | CATEGORIE_MODELE |&lt;br&gt;  UNITE | COMPTE&lt;br&gt;entite_id text, version int &amp;gt;= 1&lt;br&gt;avant jsonb, apres jsonb NOT NULL&lt;br&gt;FK modifie_par -&amp;gt; utilisateur(id), cree_le&lt;br&gt;Historique append-only" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;journal_audit&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;compte_id uuid NULL, acteur_id uuid NULL&lt;br&gt;action text NOT NULL (ex. PREMIUM_APPROUVE...)&lt;br&gt;cible_type, cible_id, details jsonb, ip inet&lt;br&gt;cree_le timestamptz&lt;br&gt;Consultable ADMIN/SUPPORT ; aucun secret" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="226" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;journal_securite&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;utilisateur_id uuid NULL, identifiant text&lt;br&gt;evenement : CONNEXION_OK | CONNEXION_ECHEC |&lt;br&gt;  COMPTE_BLOQUE | MFA_ECHEC | MDP_CHANGE |&lt;br&gt;  MDP_REINITIALISE | JETON_REUTILISE | SESSION_REVOQUEE&lt;br&gt;ip inet, agent text, cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="226" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;demande_donnees&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;type : EXPORT | SUPPRESSION&lt;br&gt;statut : RECUE | EN_RETRACTATION | EN_COURS |&lt;br&gt;  TRAITEE | ANNULEE | REFUSEE (V5)&lt;br&gt;echeance date, traitee_le timestamptz, cree_le&lt;br&gt;motif_traitement varchar(250) (V5)&lt;br&gt;FK traitee_par -&amp;gt; utilisateur(id) (ADMIN, V5)&lt;br&gt;V1 : EXPORT refusé (EX-31) ; SUPPRESSION anonymise" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="242" width="415" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="380" width="415" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;utilisateur (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;role, compte_id&lt;br&gt;mdp_provisoire, mfa_actif" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="380" width="415" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="0..1,N (modifie_par)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="0..1,N (acteur_id)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" value="0..1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c6" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" value="0..1,N (traitee_par)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c7" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="class7" name="Technique">
+    <mxGraphModel dx="1400" dy="578" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="578" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c0" value="&lt;b&gt;export_demande&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;format : XLSX | CSV&lt;br&gt;du date, au date (CHECK au &amp;gt;= du)&lt;br&gt;CHECK au - du &amp;lt;= 366 jours&lt;br&gt;statut : EN_COURS | PRET | ECHEC | EXPIRE&lt;br&gt;cle_s3 text, expire_le timestamptz (24 h par défaut)&lt;br&gt;cree_le ; réservé PROPRIETAIRE Premium" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="72" width="415" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;lot_synchro&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;cle_idempotence text&lt;br&gt;nb_operations int 1..50&lt;br&gt;resultat jsonb NOT NULL&lt;br&gt;cree_le" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="72" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;cle_idempotence_requete&lt;/b&gt;&lt;br&gt;PK cle text&lt;br&gt;FK compte_id uuid NOT NULL&lt;br&gt;empreinte text, statut_http int&lt;br&gt;reponse jsonb, expire_le timestamptz&lt;br&gt;Rejouer la même requête renvoie la réponse initiale" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="72" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;outbox&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;compte_id uuid NULL&lt;br&gt;type text, charge jsonb NOT NULL&lt;br&gt;traite_le timestamptz, tentatives int&lt;br&gt;cree_le&lt;br&gt;Prépare les intégrations asynchrones futures" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="210" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;evenement_prestataire&lt;/b&gt;&lt;br&gt;PK id bigserial&lt;br&gt;prestataire text, id_evenement text&lt;br&gt;signature_valide boolean&lt;br&gt;charge jsonb NOT NULL&lt;br&gt;traite_le timestamptz, cree_le&lt;br&gt;Webhooks paiement inactifs en V1 (403)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="477" y="226" width="415" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;paiement (rappel)&lt;/b&gt;&lt;br&gt;PK id uuid, FK compte_id, FK facture_id&lt;br&gt;montant bigint &amp;gt; 0&lt;br&gt;statut : DECLARE | INITIE | EN_ATTENTE | PAYE | ECHOUE&lt;br&gt;reference_externe UNIQUE, cree_le&lt;br&gt;Structure inactive : aucun flux de paiement actif" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="258" width="415" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;compte (réf. page 01)&lt;/b&gt;&lt;br&gt;PK id uuid&lt;br&gt;offre, statut" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=7;spacingTop=5;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#000000;fontSize=10.5;shadow=0;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="924" y="364" width="415" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c6" target="c0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c6" target="c1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" value="1,N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333333;strokeWidth=1;endArrow=open;endFill=0;fontSize=9.5;fontColor=#000000;labelBackgroundColor=#FFFFFF;shadow=0;" edge="1" parent="1" source="c6" target="c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
