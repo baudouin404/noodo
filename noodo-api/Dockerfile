@@ -21,7 +21,7 @@ COPY --from=build /layers/snapshot-dependencies/ ./
 COPY --from=build /layers/application/ ./
 USER noodo
 # Port HTTP expose par l'API.
-EXPOSE 8080
+EXPOSE 8088
 # Sonde de sante utilisee par Docker/ECS (endpoint de liveness Actuator).
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://localhost:8080/actuator/health/liveness || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://localhost:8088/actuator/health/liveness || exit 1
 ENTRYPOINT ["java","-jar","noodo-api.jar"]

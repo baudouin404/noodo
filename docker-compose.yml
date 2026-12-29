@@ -3,14 +3,17 @@ services:
   db:
     # Base PostgreSQL avec script d'initialisation des roles (noodo_migration, noodo_app, noodo_admin).
     image: postgres:16
+    # Redemarre automatiquement le conteneur avec Docker Desktop (les donnees restent dans le volume nomme).
+    restart: unless-stopped
     environment:
       POSTGRES_DB: noodo
       POSTGRES_USER: noodo_owner
       POSTGRES_PASSWORD: dev
     ports:
-      - "5432:5432"
+      # Port hote 5436 pour eviter le conflit avec un PostgreSQL natif sur 5432.
+      - "5436:5432"
     volumes:
-      # Volume persistant des donnees PostgreSQL.
+      # Volume persistant des donnees PostgreSQL (donnees conservees entre arrets et recreations).
       - dbdata:/var/lib/postgresql/data
       # Script SQL cree les roles applicatifs avant les migrations Flyway.
       - ./ops/init_db.sql:/opt/noodo/init_db.sql:ro
@@ -43,7 +46,7 @@ services:
       S3_BUCKET: noodo-dev-fichiers
       CORS_ORIGINS: http://localhost:4200,http://127.0.0.1:4200
     ports:
-      - "8080:8080"
+      - "8088:8088"
 
   web:
     # Frontend Angular build production servi par nginx (proxy /api vers le service api).
@@ -55,5 +58,8 @@ services:
       - "4200:80"
 
 volumes:
-  # Volume nomme conservant la base entre les redemarrages.
-  dbdata: {}
+  # Volume nomme explicite et independant du nom du dossier : il ne disparait ni avec
+  # `docker compose down` (sans -v) ni avec la recreation du conteneur.
+  # ATTENTION : `docker compose down -v` ou `docker volume rm noodo_dbdata` le supprime.
+  dbdata:
+    name: noodo_dbdata

@@ -1,8 +1,8 @@
 # Profil de developpement local : valeurs par defaut pratiques et Swagger actif.
 spring:
   datasource:
-    # Base PostgreSQL locale (surchargeable par DB_URL).
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/noodo}
+    # Base PostgreSQL locale exposee par le conteneur Docker sur le port hote 5436 (surchargeable par DB_URL).
+    url: ${DB_URL:jdbc:postgresql://localhost:5436/noodo}
     username: ${DB_USER:noodo_app}
     password: ${DB_PASSWORD:dev}
   flyway:

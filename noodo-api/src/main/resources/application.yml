@@ -4,6 +4,14 @@
 # des variables d'environnement ; les valeurs par defaut sont reservees au dev.
 # =============================================================================
 spring:
+  config:
+    # Charge automatiquement les secrets locaux non versionnes (bootstrap admin, cle MFA) s'ils existent
+    # a cote de noodo-api (ou a la racine si l'API est lancee depuis la racine du depot).
+    import:
+      - optional:file:../pass.txt[.properties]
+      - optional:file:../mfa-setup.txt[.properties]
+      - optional:file:./pass.txt[.properties]
+      - optional:file:./mfa-setup.txt[.properties]
   application:
     # Nom logique du service (repris dans les logs et les metadonnees Actuator).
     name: noodo-api
@@ -46,8 +54,8 @@ spring:
     password: ${DB_MIGRATION_PASSWORD}
 
 server:
-  # Port HTTP interne de l'API (8080 dans Docker, surchargeable par --server.port).
-  port: 8080
+  # Port HTTP interne de l'API (8088 dans Docker, surchargeable par --server.port).
+  port: 8088
   # Fait confiance aux en-tetes X-Forwarded-* du reverse proxy pour l'IP et le protocole.
   forward-headers-strategy: framework
   # Arret propre en attendant la fin des requetes en cours.

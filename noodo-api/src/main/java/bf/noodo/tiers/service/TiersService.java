@@ -1,5 +1,17 @@
 package bf.noodo.tiers.service;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.github.f4b6a3.uuid.UuidCreator;
+
 import bf.noodo.api.dto.TiersDto;
 import bf.noodo.commun.erreur.CodeErreur;
 import bf.noodo.commun.erreur.IntrouvableException;
@@ -7,16 +19,6 @@ import bf.noodo.commun.securite.CurrentUser;
 import bf.noodo.commun.temps.HorlogeMetier;
 import bf.noodo.tiers.depot.TiersRepository;
 import bf.noodo.tiers.domaine.TiersEntity;
-import com.github.f4b6a3.uuid.UuidCreator;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowCallbackHandler;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Répertoire des clients et fournisseurs (TI-01..05).
